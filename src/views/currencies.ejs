@@ -1,0 +1,101 @@
+<%- include('partials/header') %>
+<%- include('partials/demo-note', { text: "TCMB'ye bağlanılmaz. \"Kurları Güncelle\" sabit değerler etrafında rastgele dalgalanma üretir." }) %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-money-bill-trend-up text-indigo-500 mr-2"></i> Güncel Döviz Kurları</h3>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="updateRates()" id="updateBtn" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-rotate"></i> Kurları Güncelle (TCMB)
+        </button>
+    </div>
+</div>
+
+<!-- Anlık Kur Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <% latestRates.forEach(rate => { %>
+        <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 relative overflow-hidden group hover:border-indigo-300 transition">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-sm font-bold text-slate-400 tracking-wider uppercase"><%= rate.currency_code %></p>
+                    <h3 class="text-3xl font-black text-slate-100 mt-1"><%= rate.selling_rate.toFixed(4) %> ₺</h3>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-slate-800/30 border border-slate-100 text-indigo-600 flex items-center justify-center text-2xl font-bold">
+                    <i class="fa-solid fa-dollar-sign"></i>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-400">
+                <span>Alış: <strong class="text-slate-200"><%= rate.buying_rate.toFixed(4) %> ₺</strong></span>
+                <span>Satış: <strong class="text-slate-200"><%= rate.selling_rate.toFixed(4) %> ₺</strong></span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-2"><i class="fa-regular fa-clock mr-1"></i> <%= new Date(rate.rate_date).toLocaleString('tr-TR') %></p>
+        </div>
+    <% }) %>
+</div>
+
+<!-- Kur Geçmişi Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-semibold text-slate-100">Kur Güncelleme Geçmişi</h3>
+    </div>
+    <div class="overflow-x-auto max-h-96 overflow-y-auto">
+        <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-800/30 z-10">
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">Tarih / Saat</th>
+                    <th class="p-4 font-medium">Para Birimi</th>
+                    <th class="p-4 font-medium text-right text-emerald-600">Alış (Buying)</th>
+                    <th class="p-4 font-medium text-right text-red-600">Satış (Selling)</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (rates.length === 0) { %>
+                    <tr><td colspan="4" class="p-8 text-center text-slate-400">Henüz kur kaydı bulunmuyor.</td></tr>
+                <% } %>
+                <% rates.forEach(rate => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(rate.rate_date).toLocaleString('tr-TR') %></td>
+                        <td class="p-4 font-bold"><%= rate.currency_code %></td>
+                        <td class="p-4 text-right font-medium text-emerald-600"><%= rate.buying_rate.toFixed(4) %> ₺</td>
+                        <td class="p-4 text-right font-medium text-red-600"><%= rate.selling_rate.toFixed(4) %> ₺</td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function updateRates() {
+        const btn = document.getElementById('updateBtn');
+        const originalText = btn.innerHTML;
+        
+        // Butonu yükleniyor durumuna getir
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Güncelleniyor...';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('/api/v1/doviz-kurlari/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const result = await response.json();
+
+            if (result.success) {
+                // Kısa bir bekleme sonrası sayfayı yenile (animasyonun görünmesi için)
+                setTimeout(() => {
+                    window.location.reload();
+                }, 800);
+            } else {
+                alert('Hata: ' + result.message);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        } catch (error) {
+            alert('Sunucuya bağlanılamadı!');
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+</script>
+
+<%- include('partials/footer') %>

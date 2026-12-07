@@ -1,0 +1,33 @@
+# Dosya yolu: .gitignore
+# Bağımlılıklar
+node_modules/
+
+# Ortam değişkenleri (gizli bilgiler) — şablon .env.example'dır
+.env
+.env.*
+!.env.example
+
+# Veritabanı dosyaları ve yedekler (kişisel/iş verisi içerebilir)
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Loglar ve geçici dosyalar
+logs/
+*.log
+npm-debug.log*
+*.tmp
+*.temp
+.cache/
+coverage/
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

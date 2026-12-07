@@ -1,0 +1,196 @@
+<%# Dosya yolu: src/views/crm.ejs %>
+<%- include('partials/header') %>
+<%
+  const by = (s) => leads.filter((l) => l.status === s);
+  const total = (list) => list.reduce((t, l) => t + (l.amount || 0), 0);
+  const tl = (n) => (n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+
+  // [başlık, kayıtlar, kenar rengi, ikon, sayı rengi]
+  const summary = [
+    ['Toplam Fırsat', leads, 'border-indigo-500', 'fa-bullseye', ''],
+    ['Aktif Süreç', [...by('new'), ...by('proposal')], 'border-blue-500', 'fa-spinner', ''],
+    ['Kazanılan', by('won'), 'border-emerald-500', 'fa-trophy', 'text-emerald-400'],
+    ['Kaybedilen', by('lost'), 'border-red-500', 'fa-xmark', 'text-red-400']
+  ];
+  // [durum, başlık, nokta rengi]
+  const stages = [
+    ['new', 'Yeni / Potansiyel', 'text-blue-500'],
+    ['proposal', 'Teklif Aşaması', 'text-amber-500'],
+    ['won', 'Kazanıldı', 'text-emerald-500'],
+    ['lost', 'Kaybedildi', 'text-red-500']
+  ];
+%>
+
+<!-- Özet Kartları -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+  <% summary.forEach(([label, list, border, icon, color]) => { %>
+    <div class="bg-slate-900 border border-slate-800 border-l-4 <%= border %> rounded-2xl p-5 flex justify-between items-center">
+      <div class="min-w-0">
+        <p class="text-sm text-slate-400"><%= label %></p>
+        <h3 class="text-2xl font-bold <%= color %>"><%= list.length %></h3>
+        <p class="text-xs text-slate-500 truncate"><%= tl(total(list)) %></p>
+      </div>
+      <i class="fa-solid <%= icon %> text-slate-700 text-3xl"></i>
+    </div>
+  <% }) %>
+</div>
+
+<!-- Araç çubuğu: arama, aşama filtresi, yeni kayıt -->
+<div class="flex flex-col md:flex-row gap-3 md:items-center md:justify-between mb-4">
+  <h3 class="text-lg font-semibold text-slate-100">
+    <i class="fa-solid fa-table-columns text-indigo-500 mr-2"></i> Satış Hunisi
+  </h3>
+  <div class="flex flex-col sm:flex-row gap-3">
+    <input type="text" id="searchInput" placeholder="Firma, yetkili, telefon, e-posta ara..." class="sm:w-72 text-sm">
+    <select id="stageFilter" class="text-sm">
+      <option value="">Tüm Aşamalar</option>
+      <% stages.forEach(([key, label]) => { %><option value="<%= key %>"><%= label %></option><% }) %>
+    </select>
+    <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2">
+      <i class="fa-solid fa-plus"></i> Yeni Fırsat
+    </button>
+  </div>
+</div>
+
+<!-- Kanban: ekrana sığar, yatay kaydırma gerektirmez -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+  <% stages.forEach(([key, label, dot]) => { %>
+    <div class="stage-col min-w-0 bg-slate-900/60 border border-slate-800 rounded-2xl p-3" data-stage="<%= key %>">
+      <div class="flex justify-between items-center mb-3 px-1">
+        <h4 class="font-semibold text-slate-200 text-sm"><i class="fa-solid fa-circle <%= dot %> text-[8px] mr-2 align-middle"></i><%= label %></h4>
+        <span class="stage-count bg-slate-800 text-slate-300 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+      </div>
+
+      <div class="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
+        <% by(key).forEach((lead) => { %>
+          <div class="lead-card bg-slate-800/40 border border-slate-700 rounded-xl p-3"
+               data-lead="<%= JSON.stringify(lead) %>"
+               data-search="<%= [lead.company_name, lead.contact_name, lead.phone, lead.email].join(' ').toLocaleLowerCase('tr-TR') %>">
+            <div class="flex justify-between items-start gap-2">
+              <h5 class="font-semibold text-slate-100 text-sm truncate" title="<%= lead.company_name %>"><%= lead.company_name %></h5>
+              <span class="text-sm font-bold text-emerald-400 whitespace-nowrap"><%= tl(lead.amount) %></span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1 truncate"><i class="fa-solid fa-user-tie mr-1"></i><%= lead.contact_name || 'İsimsiz' %></p>
+            <% if (lead.notes) { %><p class="text-xs text-slate-500 mt-1 truncate"><i class="fa-regular fa-note-sticky mr-1"></i><%= lead.notes %></p><% } %>
+
+            <div class="flex items-center gap-2 mt-3 pt-2 border-t border-slate-700">
+              <select class="status-select flex-1 min-w-0 text-xs py-1" title="Aşamayı değiştir">
+                <% stages.forEach(([k, l]) => { %><option value="<%= k %>" <%= k === lead.status ? 'selected' : '' %>><%= l %></option><% }) %>
+              </select>
+              <button class="edit-btn text-slate-400 hover:text-blue-400 px-1.5" title="Düzenle"><i class="fa-solid fa-pen"></i></button>
+              <button class="delete-btn text-slate-400 hover:text-red-400 px-1.5" title="Sil"><i class="fa-solid fa-trash"></i></button>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-2"><%= new Date(lead.created_at).toLocaleDateString('tr-TR') %></p>
+          </div>
+        <% }) %>
+        <p class="empty hidden text-xs text-slate-500 text-center py-6">Kayıt yok</p>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<!-- Ekle / Düzenle Modalı -->
+<div id="leadModal" class="fixed inset-0 bg-black/60 hidden z-50 flex items-center justify-center backdrop-blur-sm p-4">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+      <h3 id="modalTitle" class="text-lg font-semibold text-slate-100">Yeni Fırsat</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+    <form id="leadForm" class="p-6 space-y-4">
+      <input type="hidden" id="leadId">
+      <label class="block text-sm text-slate-300">Firma / Müşteri Adı *
+        <input type="text" id="company_name" required class="w-full mt-1">
+      </label>
+      <div class="grid grid-cols-2 gap-4">
+        <label class="block text-sm text-slate-300">Yetkili Adı <input type="text" id="contact_name" class="w-full mt-1"></label>
+        <label class="block text-sm text-slate-300">Telefon <input type="text" id="phone" class="w-full mt-1"></label>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <label class="block text-sm text-slate-300">E-Posta <input type="email" id="email" class="w-full mt-1"></label>
+        <label class="block text-sm text-slate-300">Tutar (₺) <input type="number" id="amount" min="0" step="0.01" class="w-full mt-1"></label>
+      </div>
+      <label class="block text-sm text-slate-300">Notlar
+        <textarea id="notes" rows="3" class="w-full mt-1" placeholder="Müşteri ne istiyor? Bütçe durumu nedir?"></textarea>
+      </label>
+      <div class="pt-4 flex justify-end gap-3 border-t border-slate-800">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fields = ['company_name', 'contact_name', 'phone', 'email', 'amount', 'notes'];
+
+  async function api(url, method, body) {
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body && JSON.stringify(body)
+      });
+      const result = await res.json();
+      if (result.success) return location.reload();
+      alert('Hata: ' + result.message);
+    } catch (err) {
+      alert('Sunucuya bağlanılamadı!');
+    }
+  }
+
+  // --- Modal ---
+  function openModal(lead = {}) {
+    $('leadId').value = lead.id || '';
+    $('modalTitle').textContent = lead.id ? 'Fırsatı Düzenle' : 'Yeni Fırsat';
+    fields.forEach((f) => { $(f).value = lead[f] ?? ''; });
+    $('leadModal').classList.remove('hidden');
+  }
+  const closeModal = () => $('leadModal').classList.add('hidden');
+
+  $('leadForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(fields.map((f) => [f, $(f).value]));
+    const id = $('leadId').value;
+    api(id ? `/api/v1/crm/${id}` : '/api/v1/crm', id ? 'PUT' : 'POST', data);
+  });
+
+  // --- Kart aksiyonları (düzenle / sil / aşama değiştir) ---
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest('.lead-card');
+    if (!card) return;
+    const lead = JSON.parse(card.dataset.lead);
+    if (e.target.closest('.edit-btn')) openModal(lead);
+    if (e.target.closest('.delete-btn') && confirm(`"${lead.company_name}" silinsin mi?`)) {
+      api(`/api/v1/crm/${lead.id}`, 'DELETE');
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    if (!e.target.matches('.status-select')) return;
+    const lead = JSON.parse(e.target.closest('.lead-card').dataset.lead);
+    api(`/api/v1/crm/${lead.id}/status`, 'PUT', { status: e.target.value });
+  });
+
+  // --- Arama + aşama filtresi ---
+  function applyFilter() {
+    const q = $('searchInput').value.trim().toLocaleLowerCase('tr-TR');
+    const stage = $('stageFilter').value;
+    document.querySelectorAll('.stage-col').forEach((col) => {
+      col.classList.toggle('hidden', !!stage && col.dataset.stage !== stage);
+      let visible = 0;
+      col.querySelectorAll('.lead-card').forEach((card) => {
+        const show = card.dataset.search.includes(q);
+        card.classList.toggle('hidden', !show);
+        if (show) visible++;
+      });
+      col.querySelector('.stage-count').textContent = visible;
+      col.querySelector('.empty').classList.toggle('hidden', visible > 0);
+    });
+  }
+  $('searchInput').addEventListener('input', applyFilter);
+  $('stageFilter').addEventListener('change', applyFilter);
+  applyFilter();
+</script>
+
+<%- include('partials/footer') %>

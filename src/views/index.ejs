@@ -1,0 +1,252 @@
+<%- include('partials/header') %>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
+
+<!-- İstatistik Kartları (Koyu Tema) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    
+    <!-- Kart 1 -->
+    <div class="bg-slate-900 shadow-sm border border-slate-800 rounded-xl p-6 relative overflow-hidden group hover:border-indigo-500/50 transition-colors">
+        <div class="absolute right-0 top-0 w-24 h-24 bg-indigo-500/5 rounded-bl-full -z-10"></div>
+        <div class="flex justify-between items-start">
+            <div>
+                <p class="text-sm font-semibold text-slate-400 mb-1">Toplam Cari</p>
+                <h3 class="text-3xl font-black text-slate-100"><%= stats.cariCount %></h3>
+            </div>
+            <div class="w-10 h-10 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-lg flex items-center justify-center text-lg">
+                <i class="fa-solid fa-users"></i>
+            </div>
+        </div>
+        <div class="mt-4 flex items-center gap-2 text-xs font-medium text-emerald-400">
+            <i class="fa-solid fa-arrow-trend-up"></i> <span>Aktif müşteri portföyü</span>
+        </div>
+    </div>
+
+    <!-- Kart 2 -->
+    <div class="bg-slate-900 shadow-sm border border-slate-800 rounded-xl p-6 relative overflow-hidden group hover:border-blue-500/50 transition-colors">
+        <div class="absolute right-0 top-0 w-24 h-24 bg-blue-500/5 rounded-bl-full -z-10"></div>
+        <div class="flex justify-between items-start">
+            <div>
+                <p class="text-sm font-semibold text-slate-400 mb-1">Stok Kalemi</p>
+                <h3 class="text-3xl font-black text-slate-100"><%= stats.stockCount %></h3>
+            </div>
+            <div class="w-10 h-10 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-lg flex items-center justify-center text-lg">
+                <i class="fa-solid fa-boxes-stacked"></i>
+            </div>
+        </div>
+        <div class="mt-4 flex items-center gap-2 text-xs font-medium text-slate-400">
+            <i class="fa-solid fa-circle-info"></i> <span>Depolarda takip ediliyor</span>
+        </div>
+    </div>
+
+    <!-- Kart 3 -->
+    <div class="bg-slate-900 shadow-sm border border-slate-800 rounded-xl p-6 relative overflow-hidden group hover:border-emerald-500/50 transition-colors">
+        <div class="absolute right-0 top-0 w-24 h-24 bg-emerald-500/5 rounded-bl-full -z-10"></div>
+        <div class="flex justify-between items-start">
+            <div>
+                <p class="text-sm font-semibold text-slate-400 mb-1">Kesilen Fatura</p>
+                <h3 class="text-3xl font-black text-slate-100"><%= stats.invoiceCount %></h3>
+            </div>
+            <div class="w-10 h-10 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-lg flex items-center justify-center text-lg">
+                <i class="fa-solid fa-file-invoice"></i>
+            </div>
+        </div>
+        <div class="mt-4 flex items-center gap-2 text-xs font-medium text-emerald-400">
+            <i class="fa-solid fa-check-circle"></i> <span>Sistemde kayıtlı</span>
+        </div>
+    </div>
+
+    <!-- Kart 4 (Vurgulu) -->
+    <div class="bg-gradient-to-br from-indigo-900 to-slate-900 shadow-lg border border-indigo-800/50 rounded-xl p-6 relative overflow-hidden group">
+        <div class="absolute right-0 top-0 w-24 h-24 bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl/5 rounded-bl-full -z-10"></div>
+        <div class="flex justify-between items-start">
+            <div>
+                <p class="text-sm font-semibold text-indigo-300 mb-1">Fatura Hacmi</p>
+                <h3 class="text-2xl font-black text-white"><%= stats.totalAmount.toLocaleString('tr-TR') %> ₺</h3>
+            </div>
+            <div class="w-10 h-10 bg-indigo-500 text-white rounded-lg flex items-center justify-center text-lg shadow-lg shadow-indigo-500/30">
+                <i class="fa-solid fa-turkish-lira-sign"></i>
+            </div>
+        </div>
+        <div class="mt-4 flex items-center gap-2 text-xs font-medium text-indigo-200">
+            <i class="fa-solid fa-chart-line"></i> <span>Toplam işlem hacmi</span>
+        </div>
+    </div>
+</div>
+
+<!-- Grafik Alanı (Koyu Tema) -->
+<div class="bg-slate-900 shadow-sm border border-slate-800 rounded-xl p-6 mb-8">
+    <div class="flex justify-between items-center mb-6">
+        <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+            <i class="fa-solid fa-chart-bar text-indigo-400"></i> Son 6 Aylık Finansal Akış
+        </h3>
+        <div class="flex items-center gap-4 text-sm font-medium">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-emerald-500"></span> <span class="text-slate-400">Gelir</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-rose-500"></span> <span class="text-slate-400">Gider</span>
+            </div>
+        </div>
+    </div>
+    <div class="relative h-72 w-full">
+        <canvas id="financeChart"></canvas>
+    </div>
+</div>
+
+<!-- Son Hareketler Tabloları (Koyu Tema) -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    
+    <!-- Son Faturalar Tablosu -->
+    <div class="bg-slate-900 shadow-sm border border-slate-800 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-slate-800 bg-slate-800/30 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fa-solid fa-file-invoice text-indigo-400"></i> Son Faturalar
+            </h3>
+            <a href="/faturalar" class="text-sm font-semibold text-indigo-400 hover:text-indigo-300 transition">Tümünü Gör <i class="fa-solid fa-arrow-right text-xs"></i></a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                        <th class="p-4 font-bold">Fatura No</th>
+                        <th class="p-4 font-bold">Cari Adı</th>
+                        <th class="p-4 font-bold text-center">Tip</th>
+                        <th class="p-4 font-bold text-right">Tutar</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                    <% if (!recentInvoices || recentInvoices.length === 0) { %>
+                        <tr><td colspan="4" class="p-8 text-center text-slate-400">Kayıt bulunamadı.</td></tr>
+                    <% } else { %>
+                        <% recentInvoices.forEach(inv => { %>
+                            <tr class="hover:bg-slate-800/50 transition-colors">
+                                <td class="p-4 font-mono font-medium text-indigo-400"><%= inv.invoice_number %></td>
+                                <td class="p-4 font-semibold text-slate-200"><%= inv.cari_name %></td>
+                                <td class="p-4 text-center">
+                                    <% if (inv.type === 'sale') { %>
+                                        <span class="badge-success px-2.5 py-1 rounded-full text-[10px] font-bold uppercase">Satış</span>
+                                    <% } else { %>
+                                        <span class="badge-danger px-2.5 py-1 rounded-full text-[10px] font-bold uppercase">Alış</span>
+                                    <% } %>
+                                </td>
+                                <td class="p-4 text-right font-black text-slate-100"><%= inv.total_amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Son Kasa Hareketleri Tablosu -->
+    <div class="bg-slate-900 shadow-sm border border-slate-800 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-slate-800 bg-slate-800/30 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fa-solid fa-wallet text-emerald-400"></i> Son Kasa Hareketleri
+            </h3>
+            <a href="/finans" class="text-sm font-semibold text-indigo-400 hover:text-indigo-300 transition">Tümünü Gör <i class="fa-solid fa-arrow-right text-xs"></i></a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                        <th class="p-4 font-bold">Tarih</th>
+                        <th class="p-4 font-bold">Açıklama</th>
+                        <th class="p-4 font-bold text-center">Durum</th>
+                        <th class="p-4 font-bold text-right">Tutar</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                    <% if (!recentTransactions || recentTransactions.length === 0) { %>
+                        <tr><td colspan="4" class="p-8 text-center text-slate-400">Kayıt bulunamadı.</td></tr>
+                    <% } else { %>
+                        <% recentTransactions.forEach(tx => { %>
+                            <tr class="hover:bg-slate-800/50 transition-colors">
+                                <td class="p-4 text-slate-400 font-medium"><%= new Date(tx.transaction_date).toLocaleDateString('tr-TR') %></td>
+                                <td class="p-4">
+                                    <div class="font-semibold text-slate-200"><%= tx.cari_name || 'Genel Kasa' %></div>
+                                    <div class="text-xs text-slate-400"><%= tx.description || '-' %></div>
+                                </td>
+                                <td class="p-4 text-center">
+                                    <% if (tx.type === 'income') { %>
+                                        <span class="badge-success px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"><i class="fa-solid fa-arrow-down mr-1"></i>Gelir</span>
+                                    <% } else { %>
+                                        <span class="badge-danger px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"><i class="fa-solid fa-arrow-up mr-1"></i>Gider</span>
+                                    <% } %>
+                                </td>
+                                <td class="p-4 text-right font-black <%= tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400' %>">
+                                    <%= tx.type === 'income' ? '+' : '-' %><%= tx.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Chart.js Koyu Tema Yapılandırması
+    const labels = <%- json(chartLabels) %>;
+    const incomeData = <%- json(chartIncome) %>;
+    const expenseData = <%- json(chartExpense) %>;
+    const ctx = document.getElementById('financeChart').getContext('2d');
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                { 
+                    label: 'Gelir', 
+                    data: incomeData, 
+                    backgroundColor: '#10b981', // emerald-500
+                    borderRadius: 6,
+                    barPercentage: 0.6
+                },
+                { 
+                    label: 'Gider', 
+                    data: expenseData, 
+                    backgroundColor: '#f43f5e', // rose-500
+                    borderRadius: 6,
+                    barPercentage: 0.6
+                }
+            ]
+        },
+        options: {
+            responsive: true, 
+            maintainAspectRatio: false,
+            plugins: { 
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#1e293b', // slate-800
+                    titleColor: '#f8fafc', // slate-50
+                    bodyColor: '#e2e8f0', // slate-200
+                    borderColor: '#334155', // slate-700
+                    borderWidth: 1,
+                    padding: 12,
+                    cornerRadius: 8,
+                    titleFont: { size: 13, family: 'sans-serif' },
+                    bodyFont: { size: 14, weight: 'bold', family: 'sans-serif' }
+                }
+            },
+            scales: {
+                y: { 
+                    beginAtZero: true, 
+                    grid: { color: '#334155', drawBorder: false }, // slate-700 grid lines
+                    ticks: { color: '#94a3b8', font: { family: 'sans-serif' } } // slate-400 ticks
+                },
+                x: { 
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { family: 'sans-serif' } } // slate-400 ticks
+                }
+            }
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

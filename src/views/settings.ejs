@@ -1,0 +1,65 @@
+<%# Dosya yolu: src/views/settings.ejs %>
+<%- include('partials/header') %>
+
+<div class="max-w-3xl">
+  <% if (locals.upgrade) { %>
+    <div class="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-sm">
+      Bu sayfa mevcut paketinizde yok. Aşağıdan paketinizi değiştirebilirsiniz.
+    </div>
+  <% } %>
+
+  <div id="msg" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
+
+  <form id="settingsForm" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+    <label class="md:col-span-2 text-sm text-slate-300">Şirket Adı *
+      <input name="company_name" required value="<%= settings.company_name || '' %>" class="w-full mt-1">
+    </label>
+    <label class="text-sm text-slate-300">Vergi Dairesi
+      <input name="tax_office" value="<%= settings.tax_office || '' %>" class="w-full mt-1">
+    </label>
+    <label class="text-sm text-slate-300">Vergi No
+      <input name="tax_number" value="<%= settings.tax_number || '' %>" class="w-full mt-1">
+    </label>
+    <label class="md:col-span-2 text-sm text-slate-300">Adres
+      <input name="address" value="<%= settings.address || '' %>" class="w-full mt-1">
+    </label>
+    <label class="text-sm text-slate-300">Telefon
+      <input name="phone" value="<%= settings.phone || '' %>" class="w-full mt-1">
+    </label>
+    <label class="text-sm text-slate-300">E-posta
+      <input name="email" type="email" value="<%= settings.email || '' %>" class="w-full mt-1">
+    </label>
+    <label class="md:col-span-2 text-sm text-slate-300">Paket
+      <select name="package_type" class="w-full mt-1">
+        <% [['baslangic', 'Başlangıç'], ['profesyonel', 'Profesyonel'], ['kurumsal', 'Kurumsal']].forEach(([v, l]) => { %>
+          <option value="<%= v %>" <%= settings.package_type === v ? 'selected' : '' %>><%= l %></option>
+        <% }); %>
+      </select>
+    </label>
+    <div class="md:col-span-2 flex justify-end">
+      <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg text-sm font-semibold">Kaydet</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('msg');
+    try {
+      const res = await fetch('/api/v1/ayarlar', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+      });
+      const data = await res.json();
+      if (data.success) return location.href = '/ayarlar';
+      msg.textContent = data.message || 'Kaydedilemedi.';
+    } catch (err) {
+      msg.textContent = 'Sunucuya ulaşılamadı.';
+    }
+    msg.className = 'mb-4 p-3 rounded-lg text-sm bg-red-500/10 text-red-400 border border-red-500/30';
+  });
+</script>
+
+<%- include('partials/footer') %>

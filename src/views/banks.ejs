@@ -1,0 +1,254 @@
+<%- include('partials/header') %>
+
+<!-- Özet ve Üst Butonlar -->
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div class="bg-gradient-to-r from-slate-800 to-slate-900 rounded-xl shadow-lg p-6 text-white w-full md:w-1/2 relative overflow-hidden">
+        <i class="fa-solid fa-building-columns absolute -right-4 -bottom-4 text-6xl opacity-10"></i>
+        <p class="text-slate-300 font-medium mb-1">Toplam Banka Varlığı</p>
+        <h3 class="text-4xl font-bold"><%= totalBalance.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</h3>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openTransferModal()" class="flex-1 md:flex-none bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-money-bill-transfer"></i> Transfer / Havale Yap
+        </button>
+        <button onclick="openAccountModal()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-plus"></i> Yeni Hesap Ekle
+        </button>
+    </div>
+</div>
+
+<!-- Banka Hesapları Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+    <% if (accounts.length === 0) { %>
+        <div class="col-span-full bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl p-8 text-center text-slate-400 rounded-xl shadow-sm border border-slate-800">
+            Henüz kayıtlı banka hesabı bulunmuyor.
+        </div>
+    <% } %>
+    <% accounts.forEach(acc => { %>
+        <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 hover:shadow-md transition relative group">
+            <div class="flex justify-between items-start mb-4">
+                <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center text-lg font-bold">
+                    <i class="fa-solid fa-building-columns"></i>
+                </div>
+                <span class="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-1 rounded"><%= acc.branch || 'Merkez' %></span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-100"><%= acc.bank_name %></h3>
+            <p class="text-sm text-slate-400 font-mono mt-1 mb-4"><%= acc.iban || acc.account_no || 'IBAN Yok' %></p>
+            <div class="pt-4 border-t border-slate-100 flex justify-between items-end">
+                <div>
+                    <p class="text-xs text-slate-400 font-medium mb-1">Güncel Bakiye</p>
+                    <p class="text-xl font-bold text-indigo-600"><%= acc.balance.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</p>
+                </div>
+            </div>
+        </div>
+    <% }) %>
+</div>
+
+<!-- Transfer Geçmişi Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden mb-8">
+    <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-500"></i> Son Transfer Hareketleri</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">Tarih</th>
+                    <th class="p-4 font-medium">Gönderen Hesap</th>
+                    <th class="p-4 font-medium">Alıcı Hesap</th>
+                    <th class="p-4 font-medium">Açıklama</th>
+                    <th class="p-4 font-medium text-right">Tutar</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (transfers.length === 0) { %>
+                    <tr><td colspan="5" class="p-8 text-center text-slate-400">Henüz transfer hareketi bulunmuyor.</td></tr>
+                <% } %>
+                <% transfers.forEach(tr => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(tr.transaction_date).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 font-medium"><%= tr.from_bank_name || 'Dışarıdan (Nakit vb.)' %></td>
+                        <td class="p-4 font-medium"><%= tr.to_bank_name || 'Dışarıya (Nakit vb.)' %></td>
+                        <td class="p-4 text-sm text-slate-400"><%= tr.description || '-' %></td>
+                        <td class="p-4 text-right font-bold text-slate-100"><%= tr.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Hesap Ekleme Modalı -->
+<div id="accountModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="accountModalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni Banka Hesabı</h3>
+            <button onclick="closeAccountModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="accountForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Banka Adı (Zorunlu)</label>
+                <input type="text" id="bank_name" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Şube</label>
+                    <input type="text" id="branch" class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Hesap No</label>
+                    <input type="text" id="account_no" class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">IBAN</label>
+                <input type="text" id="iban" class="w-full border rounded-lg px-3 py-2 outline-none font-mono" placeholder="TR00 0000 0000 0000 0000 0000 00">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Açılış Bakiyesi (₺)</label>
+                <input type="number" id="balance" value="0" step="0.01" class="w-full border rounded-lg px-3 py-2 outline-none">
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeAccountModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Transfer Yapma Modalı -->
+<div id="transferModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="transferModalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Para Transferi / Havale</h3>
+            <button onclick="closeTransferModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="transferForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1 text-red-600">Gönderen Hesap</label>
+                <select id="from_account_id" class="w-full border rounded-lg px-3 py-2 outline-none">
+                    <option value="">-- Seçiniz (Dışarıdan Nakit Girişi İçin Boş Bırakın) --</option>
+                    <% accounts.forEach(acc => { %>
+                        <option value="<%= acc.id %>"><%= acc.bank_name %> (Bakiye: <%= acc.balance %> ₺)</option>
+                    <% }) %>
+                </select>
+            </div>
+            <div class="flex justify-center text-slate-400">
+                <i class="fa-solid fa-arrow-down"></i>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1 text-emerald-600">Alıcı Hesap</label>
+                <select id="to_account_id" class="w-full border rounded-lg px-3 py-2 outline-none">
+                    <option value="">-- Seçiniz (Dışarıya Nakit Çıkışı İçin Boş Bırakın) --</option>
+                    <% accounts.forEach(acc => { %>
+                        <option value="<%= acc.id %>"><%= acc.bank_name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-4 pt-2">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Tutar (Zorunlu)</label>
+                    <input type="number" id="amount" required step="0.01" min="0.01" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Açıklama</label>
+                    <input type="text" id="description" class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeTransferModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Transferi Yap</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // --- Hesap Modalı İşlemleri ---
+    const accountModal = document.getElementById('accountModal');
+    const accountModalContent = document.getElementById('accountModalContent');
+
+    function openAccountModal() {
+        accountModal.classList.remove('hidden');
+        setTimeout(() => accountModalContent.classList.remove('scale-95'), 10);
+    }
+
+    function closeAccountModal() {
+        accountModalContent.classList.add('scale-95');
+        setTimeout(() => {
+            accountModal.classList.add('hidden');
+            document.getElementById('accountForm').reset();
+        }, 150);
+    }
+
+    document.getElementById('accountForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            bank_name: document.getElementById('bank_name').value,
+            branch: document.getElementById('branch').value,
+            account_no: document.getElementById('account_no').value,
+            iban: document.getElementById('iban').value,
+            balance: parseFloat(document.getElementById('balance').value) || 0
+        };
+        try {
+            const response = await fetch('/api/v1/bankalar/accounts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (error) { alert('Sunucuya bağlanılamadı!'); }
+    });
+
+    // --- Transfer Modalı İşlemleri ---
+    const transferModal = document.getElementById('transferModal');
+    const transferModalContent = document.getElementById('transferModalContent');
+
+    function openTransferModal() {
+        transferModal.classList.remove('hidden');
+        setTimeout(() => transferModalContent.classList.remove('scale-95'), 10);
+    }
+
+    function closeTransferModal() {
+        transferModalContent.classList.add('scale-95');
+        setTimeout(() => {
+            transferModal.classList.add('hidden');
+            document.getElementById('transferForm').reset();
+        }, 150);
+    }
+
+    document.getElementById('transferForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fromId = document.getElementById('from_account_id').value;
+        const toId = document.getElementById('to_account_id').value;
+
+        if (!fromId && !toId) {
+            return alert('Lütfen en az bir hesap seçin (Gönderen veya Alıcı).');
+        }
+        if (fromId && toId && fromId === toId) {
+            return alert('Aynı hesap arasında transfer yapamazsınız.');
+        }
+
+        const data = {
+            from_account_id: fromId || null,
+            to_account_id: toId || null,
+            amount: parseFloat(document.getElementById('amount').value),
+            description: document.getElementById('description').value
+        };
+
+        try {
+            const response = await fetch('/api/v1/bankalar/transfers', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (error) { alert('Sunucuya bağlanılamadı!'); }
+    });
+</script>
+
+<%- include('partials/footer') %>

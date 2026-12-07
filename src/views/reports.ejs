@@ -1,0 +1,176 @@
+<%- include('partials/header') %>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
+
+<!-- Özet Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm p-6 border-l-4 border-emerald-500 flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-slate-400 mb-1">Toplam Gelir (12 Ay)</p>
+            <h3 class="text-2xl font-bold text-emerald-600"><%= totalIncome.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</h3>
+        </div>
+        <div class="w-12 h-12 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center text-xl">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+        </div>
+    </div>
+
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm p-6 border-l-4 border-red-500 flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-slate-400 mb-1">Toplam Gider (12 Ay)</p>
+            <h3 class="text-2xl font-bold text-red-600"><%= totalExpense.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</h3>
+        </div>
+        <div class="w-12 h-12 bg-red-50 text-red-500 rounded-full flex items-center justify-center text-xl">
+            <i class="fa-solid fa-arrow-trend-down"></i>
+        </div>
+    </div>
+
+    <div class="bg-gradient-to-br <%= totalNet >= 0 ? 'from-indigo-500 to-indigo-700' : 'from-red-600 to-red-800' %> rounded-xl shadow-lg p-6 text-white relative overflow-hidden">
+        <i class="fa-solid fa-scale-balanced absolute -right-4 -bottom-4 text-6xl opacity-20"></i>
+        <p class="text-white/80 font-medium mb-1">Net Nakit Akışı</p>
+        <h3 class="text-3xl font-bold"><%= totalNet.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</h3>
+    </div>
+</div>
+
+<!-- Grafik ve İşlemler -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 mb-8">
+    <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-chart-column text-indigo-500 mr-2"></i> Aylık Nakit Akışı (Son 12 Ay)</h3>
+        
+        <a href="/raporlar/export/csv" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-file-excel"></i> Excel'e (CSV) Aktar
+        </a>
+    </div>
+    
+    <div class="relative h-96 w-full">
+        <canvas id="cashFlowChart"></canvas>
+    </div>
+</div>
+
+<!-- Detaylı Özet Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-table-list text-indigo-500 mr-2"></i> Aylık Nakit Akış Tablosu</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">Dönem (Ay)</th>
+                    <th class="p-4 font-medium text-right text-emerald-600">Toplam Gelir (+)</th>
+                    <th class="p-4 font-medium text-right text-red-600">Toplam Gider (-)</th>
+                    <th class="p-4 font-medium text-right">Net Nakit Akışı</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% monthlyData.forEach(row => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 font-medium capitalize"><%= row.label %></td>
+                        <td class="p-4 text-right font-medium text-emerald-600"><%= row.income.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                        <td class="p-4 text-right font-medium text-red-600"><%= row.expense.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                        <td class="p-4 text-right font-bold <%= row.net >= 0 ? 'text-emerald-600' : 'text-red-600' %>">
+                            <%= row.net >= 0 ? '+' : '' %><%= row.net.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // EJS'den gelen veriler
+    const labels = <%- json(chartLabels) %>;
+    const incomeData = <%- json(chartIncome) %>;
+    const expenseData = <%- json(chartExpense) %>;
+    const netData = <%- json(chartNet) %>;
+
+    const ctx = document.getElementById('cashFlowChart').getContext('2d');
+    
+    // Chart.js Bar ve Line (Karma) Grafik
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    type: 'line',
+                    label: 'Net Nakit Akışı',
+                    data: netData,
+                    borderColor: 'rgba(79, 70, 229, 1)', // Tailwind Indigo-600
+                    backgroundColor: 'rgba(79, 70, 229, 1)',
+                    borderWidth: 3,
+                    tension: 0.3, // Eğri çizgi
+                    pointBackgroundColor: 'white',
+                    pointBorderColor: 'rgba(79, 70, 229, 1)',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    fill: false
+                },
+                {
+                    type: 'bar',
+                    label: 'Gelir',
+                    data: incomeData,
+                    backgroundColor: 'rgba(16, 185, 129, 0.7)', // Tailwind Emerald-500
+                    borderRadius: 4,
+                    barPercentage: 0.5
+                },
+                {
+                    type: 'bar',
+                    label: 'Gider',
+                    data: expenseData,
+                    backgroundColor: 'rgba(239, 68, 68, 0.7)', // Tailwind Red-500
+                    borderRadius: 4,
+                    barPercentage: 0.5
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { usePointStyle: true, boxWidth: 8 }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) label += ': ';
+                            if (context.parsed.y !== null) {
+                                label += new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(context.parsed.y);
+                            }
+                            return label;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9' },
+                    ticks: {
+                        color: '#64748b',
+                        callback: function(value) {
+                            return value.toLocaleString('tr-TR') + ' ₺';
+                        }
+                    }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#64748b' }
+                }
+            }
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

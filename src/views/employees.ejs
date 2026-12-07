@@ -1,0 +1,305 @@
+<%- include('partials/header') %>
+
+<!-- Özet Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl shadow-lg p-6 text-white relative overflow-hidden">
+        <i class="fa-solid fa-users-rectangle absolute -right-4 -bottom-4 text-6xl opacity-20"></i>
+        <p class="text-indigo-100 font-medium mb-1">Toplam Personel</p>
+        <h3 class="text-3xl font-bold"><%= employees.length %> Kişi</h3>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-slate-400 mb-1">Aylık Maaş Yükü (Toplam)</p>
+            <h3 class="text-2xl font-bold text-slate-100"><%= totalSalaryLoad.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</h3>
+        </div>
+        <div class="w-12 h-12 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center text-xl">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+        </div>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-slate-400 mb-1">Yapılan Toplam Ödeme</p>
+            <h3 class="text-2xl font-bold text-red-600"><%= totalPaid.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</h3>
+        </div>
+        <div class="w-12 h-12 bg-red-50 text-red-500 rounded-full flex items-center justify-center text-xl">
+            <i class="fa-solid fa-money-bill-transfer"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Aksiyon Butonları -->
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-users text-indigo-500 mr-2"></i> Personel Listesi</h3>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openPayrollModal()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-hand-holding-dollar"></i> Maaş / Avans Öde
+        </button>
+        <button onclick="openEmployeeModal()" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-plus"></i> Yeni Personel Ekle
+        </button>
+    </div>
+</div>
+
+<!-- Personel Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+    <% if (employees.length === 0) { %>
+        <div class="col-span-full bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl p-8 text-center text-slate-400 rounded-xl shadow-sm border border-slate-800">
+            Henüz kayıtlı personel bulunmuyor.
+        </div>
+    <% } %>
+    <% employees.forEach(emp => { %>
+        <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 hover:shadow-md transition relative group">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-2xl font-bold">
+                    <%= emp.full_name.charAt(0) %>
+                </div>
+                <div>
+                    <h4 class="text-lg font-bold text-slate-100"><%= emp.full_name %></h4>
+                    <p class="text-sm text-slate-400"><%= emp.position %></p>
+                </div>
+            </div>
+            <div class="space-y-2 mt-4 pt-4 border-t border-slate-100">
+                <div class="flex justify-between text-sm">
+                    <span class="text-slate-400"><i class="fa-solid fa-phone mr-2 text-xs"></i>Telefon:</span>
+                    <span class="font-medium text-slate-200"><%= emp.phone || '-' %></span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-slate-400"><i class="fa-solid fa-calendar mr-2 text-xs"></i>İşe Giriş:</span>
+                    <span class="font-medium text-slate-200"><%= new Date(emp.start_date).toLocaleDateString('tr-TR') %></span>
+                </div>
+                <div class="flex justify-between text-sm items-center pt-2">
+                    <span class="text-slate-400 font-medium">Maaş:</span>
+                    <span class="text-lg font-bold text-indigo-600"><%= emp.salary.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</span>
+                </div>
+            </div>
+            <!-- Silme Butonu (Hover ile çıkar) -->
+            <button onclick="deleteEmployee(<%= emp.id %>)" class="absolute top-4 right-4 text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition" title="Personeli Sil">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </div>
+    <% }) %>
+</div>
+
+<!-- Son Ödemeler Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-500"></i> Son Maaş / Avans Hareketleri</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">Ödeme Tarihi</th>
+                    <th class="p-4 font-medium">Personel</th>
+                    <th class="p-4 font-medium">Ödeme Türü</th>
+                    <th class="p-4 font-medium">Durum</th>
+                    <th class="p-4 font-medium text-right">Tutar</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (payrolls.length === 0) { %>
+                    <tr><td colspan="5" class="p-8 text-center text-slate-400">Henüz ödeme hareketi bulunmuyor.</td></tr>
+                <% } %>
+                <% payrolls.forEach(pr => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(pr.payment_date).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 font-medium"><%= pr.employee_name %></td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 rounded text-xs font-medium 
+                                <%= pr.type === 'salary' ? 'bg-blue-100 text-blue-700' : '' %>
+                                <%= pr.type === 'advance' ? 'bg-amber-100 text-amber-700' : '' %>
+                                <%= pr.type === 'bonus' ? 'bg-purple-100 text-purple-700' : '' %>">
+                                <%= pr.type === 'salary' ? 'Maaş' : (pr.type === 'advance' ? 'Avans' : 'Prim') %>
+                            </span>
+                        </td>
+                        <td class="p-4">
+                            <% if (pr.status === 'paid') { %>
+                                <span class="text-emerald-600 text-sm font-medium"><i class="fa-solid fa-check-circle mr-1"></i> Ödendi</span>
+                            <% } else { %>
+                                <span class="text-amber-600 text-sm font-medium"><i class="fa-solid fa-clock mr-1"></i> Bekliyor</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-right font-bold text-slate-100"><%= pr.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Personel Modalı -->
+<div id="employeeModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="employeeModalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni Personel Ekle</h3>
+            <button onclick="closeEmployeeModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="employeeForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Ad Soyad (Zorunlu)</label>
+                <input type="text" id="full_name" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Görev / Pozisyon (Zorunlu)</label>
+                    <input type="text" id="position" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Telefon</label>
+                    <input type="text" id="phone" class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Maaş (Zorunlu)</label>
+                    <input type="number" id="salary" step="0.01" min="0" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">İşe Giriş Tarihi (Zorunlu)</label>
+                    <input type="date" id="start_date" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeEmployeeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Personeli Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Maaş / Avans Ödeme Modalı -->
+<div id="payrollModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="payrollModalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Maaş / Avans Ödemesi Yap</h3>
+            <button onclick="closePayrollModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="payrollForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Personel Seçin</label>
+                <select id="employee_id" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                    <option value="">-- Personel Seçin --</option>
+                    <% employees.forEach(emp => { %>
+                        <option value="<%= emp.id %>"><%= emp.full_name %> (<%= emp.position %>)</option>
+                    <% }) %>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Ödeme Türü</label>
+                    <select id="type" class="w-full border rounded-lg px-3 py-2 outline-none">
+                        <option value="salary">Maaş Ödemesi</option>
+                        <option value="advance">Avans Ödemesi</option>
+                        <option value="bonus">Prim / Ek Ödeme</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Tutar (Zorunlu)</label>
+                    <input type="number" id="amount" step="0.01" min="0.01" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Ödeme Tarihi</label>
+                    <input type="date" id="payment_date" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Ödeme Durumu</label>
+                    <select id="status" class="w-full border rounded-lg px-3 py-2 outline-none">
+                        <option value="paid">Ödendi (Kasadan Düş)</option>
+                        <option value="pending">Bekliyor</option>
+                    </select>
+                </div>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closePayrollModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Ödemeyi Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // --- Personel Modal İşlemleri ---
+    const empModal = document.getElementById('employeeModal');
+    const empModalContent = document.getElementById('employeeModalContent');
+    
+    function openEmployeeModal() {
+        empModal.classList.remove('hidden');
+        setTimeout(() => empModalContent.classList.remove('scale-95'), 10);
+        document.getElementById('start_date').valueAsDate = new Date();
+    }
+    function closeEmployeeModal() {
+        empModalContent.classList.add('scale-95');
+        setTimeout(() => { empModal.classList.add('hidden'); document.getElementById('employeeForm').reset(); }, 150);
+    }
+
+    document.getElementById('employeeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            full_name: document.getElementById('full_name').value,
+            position: document.getElementById('position').value,
+            phone: document.getElementById('phone').value,
+            salary: parseFloat(document.getElementById('salary').value),
+            start_date: document.getElementById('start_date').value
+        };
+        try {
+            const res = await fetch('/api/v1/personel', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    });
+
+    // --- Bordro Modal İşlemleri ---
+    const prModal = document.getElementById('payrollModal');
+    const prModalContent = document.getElementById('payrollModalContent');
+    
+    function openPayrollModal() {
+        prModal.classList.remove('hidden');
+        setTimeout(() => prModalContent.classList.remove('scale-95'), 10);
+        document.getElementById('payment_date').valueAsDate = new Date();
+    }
+    function closePayrollModal() {
+        prModalContent.classList.add('scale-95');
+        setTimeout(() => { prModal.classList.add('hidden'); document.getElementById('payrollForm').reset(); }, 150);
+    }
+
+    document.getElementById('payrollForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            employee_id: document.getElementById('employee_id').value,
+            type: document.getElementById('type').value,
+            amount: parseFloat(document.getElementById('amount').value),
+            payment_date: document.getElementById('payment_date').value,
+            status: document.getElementById('status').value
+        };
+        try {
+            const res = await fetch('/api/v1/personel/payroll', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    });
+
+    // --- Personel Silme ---
+    async function deleteEmployee(id) {
+        if (!confirm('Bu personeli silmek istediğinize emin misiniz? (Ödeme geçmişi de silinir)')) return;
+        try {
+            const res = await fetch(`/api/v1/personel/${id}`, { method: 'DELETE' });
+            const result = await res.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    }
+</script>
+
+<%- include('partials/footer') %>

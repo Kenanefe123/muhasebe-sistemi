@@ -1,0 +1,262 @@
+<%- include('partials/header') %>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- Sol Taraf: Barkod Okuma ve Sepet -->
+    <div class="lg:col-span-2 space-y-6">
+        
+        <!-- Barkod Okuma Alanı -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl p-6">
+            <label class="block text-lg font-bold text-white mb-2">
+                <i class="fa-solid fa-barcode text-indigo-400 mr-2"></i> Barkod Okutun veya Ürün Arayın
+            </label>
+            <div class="relative">
+                <input type="text" id="barcodeInput" autofocus placeholder="Barkod numarasını okutun..." 
+                    class="w-full bg-slate-800 border-2 border-slate-700 rounded-xl px-5 py-4 text-xl text-slate-100 placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 transition shadow-inner">
+                <button onclick="searchProduct()" class="absolute right-2 top-2 bottom-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 rounded-lg font-medium transition shadow-md">
+                    Ekle
+                </button>
+            </div>
+            <p class="text-sm text-slate-400 mt-2" id="searchMessage"></p>
+        </div>
+
+        <!-- Sepet Tablosu -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col h-[500px]">
+            <div class="p-4 border-b border-slate-800 bg-slate-800/30 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-cart-shopping text-indigo-400 mr-2"></i> Alışveriş Sepeti</h3>
+                <button onclick="clearCart()" class="text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+                    <i class="fa-solid fa-trash-can mr-1"></i> Temizle
+                </button>
+            </div>
+            <div class="overflow-y-auto flex-1">
+                <table class="w-full text-left border-collapse">
+                    <thead class="sticky top-0 bg-slate-800/90 backdrop-blur-sm shadow-sm z-10">
+                        <tr class="text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                            <th class="p-4 font-bold">Ürün</th>
+                            <th class="p-4 font-bold text-center">Miktar</th>
+                            <th class="p-4 font-bold text-right">Birim Fiyat</th>
+                            <th class="p-4 font-bold text-right">Toplam</th>
+                            <th class="p-4 font-bold text-center"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartBody" class="divide-y divide-slate-800 text-slate-300 text-sm">
+                        <!-- Sepet satırları buraya gelecek -->
+                    </tbody>
+                </table>
+                <div id="emptyCartMsg" class="p-8 text-center text-slate-500">
+                    <i class="fa-solid fa-basket-shopping text-4xl mb-3 opacity-20 block"></i>
+                    Sepet boş. Ürün okutarak başlayın.
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Sağ Taraf: Toplam ve Ödeme -->
+    <div class="lg:col-span-1">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl p-8 sticky top-24">
+            <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <i class="fa-solid fa-receipt text-indigo-400"></i> Ödeme Ekranı
+            </h3>
+            
+            <div class="space-y-3 mb-8 border-b border-slate-800 pb-8">
+                <div class="flex justify-between text-slate-400">
+                    <span>Ara Toplam</span>
+                    <span id="subTotalDisplay">0,00 ₺</span>
+                </div>
+                <div class="flex justify-between text-slate-400">
+                    <span>KDV (%20 Dahil)</span>
+                    <span id="vatDisplay">0,00 ₺</span>
+                </div>
+                <div class="flex justify-between items-end pt-4 border-t border-slate-800">
+                    <span class="text-slate-300 font-bold text-lg">GENEL TOPLAM</span>
+                    <span class="text-4xl font-black text-emerald-400" id="grandTotalDisplay">0,00 ₺</span>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <label class="block text-sm font-medium text-slate-400">Ödeme Yöntemi</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="setPayment('nakit')" id="btnNakit" class="payment-btn border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 py-3 rounded-xl font-bold flex flex-col items-center gap-1 transition shadow-inner">
+                        <i class="fa-solid fa-money-bill-wave text-xl"></i> Nakit
+                    </button>
+                    <button onclick="setPayment('kredi_karti')" id="btnKredi" class="payment-btn border border-slate-700 bg-slate-800 text-slate-400 py-3 rounded-xl font-bold flex flex-col items-center gap-1 transition hover:border-slate-600">
+                        <i class="fa-solid fa-credit-card text-xl"></i> Kredi Kartı
+                    </button>
+                </div>
+
+                <button onclick="completeSale()" id="checkoutBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-indigo-900/50 transition mt-6 flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-check-circle"></i> Satışı Tamamla
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let cart = [];
+    let currentPaymentMethod = 'nakit';
+    const VAT_RATE = 0.20;
+
+    document.getElementById('barcodeInput').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') searchProduct();
+    });
+
+    async function searchProduct() {
+        const barcode = document.getElementById('barcodeInput').value.trim();
+        if (!barcode) return;
+
+        const msgEl = document.getElementById('searchMessage');
+        msgEl.textContent = 'Aranıyor...';
+        msgEl.className = 'text-sm text-indigo-400 mt-2';
+
+        try {
+            const res = await fetch(`/api/v1/pos/search?barcode=${barcode}`);
+            const result = await res.json();
+
+            if (result.success) {
+                addToCart(result.data);
+                document.getElementById('barcodeInput').value = '';
+                msgEl.textContent = '';
+            } else {
+                msgEl.textContent = result.message;
+                msgEl.className = 'text-sm text-rose-400 mt-2';
+            }
+        } catch (err) {
+            msgEl.textContent = 'Sunucuya bağlanılamadı!';
+            msgEl.className = 'text-sm text-rose-400 mt-2';
+        }
+    }
+
+    function addToCart(product) {
+        const existingItem = cart.find(item => item.product_id === product.id);
+
+        if (existingItem) {
+            if (existingItem.quantity + 1 > product.stock_quantity) return alert('Stok miktarından fazla ekleme yapamazsınız!');
+            existingItem.quantity += 1;
+        } else {
+            cart.push({
+                product_id: product.id,
+                name: product.name,
+                price: product.sale_price,
+                quantity: 1,
+                maxStock: product.stock_quantity
+            });
+        }
+        renderCart();
+    }
+
+    function removeFromCart(index) { cart.splice(index, 1); renderCart(); }
+
+    function updateQuantity(index, newQty) {
+        const qty = parseFloat(newQty);
+        if (qty <= 0) return removeFromCart(index);
+        if (qty > cart[index].maxStock) {
+            alert('Stok miktarından fazla olamaz!');
+            cart[index].quantity = cart[index].maxStock;
+        } else {
+            cart[index].quantity = qty;
+        }
+        renderCart();
+    }
+
+    function renderCart() {
+        const tbody = document.getElementById('cartBody');
+        const emptyMsg = document.getElementById('emptyCartMsg');
+        tbody.innerHTML = '';
+        
+        let subTotal = 0;
+
+        if (cart.length === 0) {
+            emptyMsg.style.display = 'block';
+        } else {
+            emptyMsg.style.display = 'none';
+            cart.forEach((item, index) => {
+                const itemTotal = item.quantity * item.price;
+                subTotal += itemTotal;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-800/50 transition-colors';
+                tr.innerHTML = `
+                    <td class="p-4 font-medium text-slate-200">${item.name}</td>
+                    <td class="p-4 text-center">
+                        <input type="number" value="${item.quantity}" min="0.01" step="1" 
+                            onchange="updateQuantity(${index}, this.value)" 
+                            class="w-16 text-center bg-slate-800 border border-slate-700 text-slate-100 rounded px-1 py-1 outline-none focus:border-indigo-500 transition">
+                    </td>
+                    <td class="p-4 text-right text-slate-300">${item.price.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</td>
+                    <td class="p-4 text-right font-bold text-slate-100">${itemTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</td>
+                    <td class="p-4 text-center">
+                        <button onclick="removeFromCart(${index})" class="text-rose-400 hover:text-rose-300 transition p-1"><i class="fa-solid fa-xmark"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        const vatAmount = subTotal - (subTotal / (1 + VAT_RATE));
+        
+        document.getElementById('subTotalDisplay').textContent = subTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+        document.getElementById('vatDisplay').textContent = vatAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+        document.getElementById('grandTotalDisplay').textContent = subTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+    }
+
+    function clearCart() {
+        if (confirm('Sepeti tamamen temizlemek istediğinize emin misiniz?')) {
+            cart = [];
+            renderCart();
+        }
+    }
+
+    function setPayment(method) {
+        currentPaymentMethod = method;
+        const btnNakit = document.getElementById('btnNakit');
+        const btnKredi = document.getElementById('btnKredi');
+
+        if (method === 'nakit') {
+            btnNakit.className = 'payment-btn border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 py-3 rounded-xl font-bold flex flex-col items-center gap-1 transition shadow-inner';
+            btnKredi.className = 'payment-btn border border-slate-700 bg-slate-800 text-slate-400 py-3 rounded-xl font-bold flex flex-col items-center gap-1 transition hover:border-slate-600';
+        } else {
+            btnKredi.className = 'payment-btn border border-indigo-500/50 bg-indigo-500/10 text-indigo-400 py-3 rounded-xl font-bold flex flex-col items-center gap-1 transition shadow-inner';
+            btnNakit.className = 'payment-btn border border-slate-700 bg-slate-800 text-slate-400 py-3 rounded-xl font-bold flex flex-col items-center gap-1 transition hover:border-slate-600';
+        }
+    }
+
+    async function completeSale() {
+        if (cart.length === 0) return alert('Sepet boş!');
+        const btn = document.getElementById('checkoutBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> İşleniyor...';
+        btn.disabled = true;
+
+        const payload = {
+            payment_method: currentPaymentMethod,
+            items: cart.map(c => ({ product_id: c.product_id, quantity: c.quantity, price: c.price }))
+        };
+
+        try {
+            const res = await fetch('/api/v1/pos/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+
+            if (result.success) {
+                alert(result.message);
+                cart = [];
+                renderCart();
+                document.getElementById('barcodeInput').focus();
+            } else {
+                alert('Hata: ' + result.message);
+            }
+        } catch (err) {
+            alert('Sunucuya bağlanılamadı!');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+</script>
+
+<%- include('partials/footer') %>

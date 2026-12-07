@@ -1,0 +1,167 @@
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-user-gear text-indigo-500 mr-2"></i> Sistem Kullanıcıları</h3>
+        <p class="text-sm text-slate-400 mt-1">Sisteme erişebilecek personelleri ve yetkilerini yönetin.</p>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openModal()" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-plus"></i> Yeni Kullanıcı Ekle
+        </button>
+    </div>
+</div>
+
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-semibold text-slate-100">Kullanıcı Listesi</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">ID</th>
+                    <th class="p-4 font-medium">Kullanıcı Adı</th>
+                    <th class="p-4 font-medium">Rol</th>
+                    <th class="p-4 font-medium">Durum</th>
+                    <th class="p-4 font-medium">Kayıt Tarihi</th>
+                    <th class="p-4 font-medium text-center">İşlem</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (users.length === 0) { %>
+                    <tr><td colspan="6" class="p-8 text-center text-slate-400">Henüz kullanıcı bulunmuyor.</td></tr>
+                <% } %>
+                <% users.forEach(user => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 font-mono text-sm">#<%= user.id %></td>
+                        <td class="p-4 font-medium"><%= user.username %></td>
+                        <td class="p-4">
+                            <% if (user.role === 'yonetici') { %>
+                                <span class="px-2 py-1 rounded text-xs font-bold bg-purple-100 text-purple-700 border border-purple-200">Yönetici</span>
+                            <% } else if (user.role === 'muhasebeci') { %>
+                                <span class="px-2 py-1 rounded text-xs font-bold bg-blue-100 text-blue-700 border border-blue-200">Muhasebeci</span>
+                            <% } else if (user.role === 'depo_sorumlusu') { %>
+                                <span class="px-2 py-1 rounded text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">Depo Sorumlusu</span>
+                            <% } else { %>
+                                <span class="px-2 py-1 rounded text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Satış</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4">
+                            <% if (user.status === 'aktif') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Aktif</span>
+                            <% } else { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Pasif</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(user.created_at).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 text-center">
+                            <button onclick="toggleStatus(<%= user.id %>, '<%= user.status %>')" class="text-<%= user.status === 'aktif' ? 'red' : 'emerald' %>-500 hover:bg-<%= user.status === 'aktif' ? 'red' : 'emerald' %>-50 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                                <%= user.status === 'aktif' ? 'Pasif Yap' : 'Aktif Yap' %>
+                            </button>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Kullanıcı Modalı -->
+<div id="userModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="modalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni Kullanıcı Ekle</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="userForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Kullanıcı Adı</label>
+                <input type="text" id="username" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Şifre</label>
+                <input type="password" id="password" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Sistem Rolü</label>
+                <select id="role" class="w-full border rounded-lg px-3 py-2 outline-none">
+                    <option value="satis">Satış Personeli</option>
+                    <option value="muhasebeci">Muhasebeci</option>
+                    <option value="depo_sorumlusu">Depo Sorumlusu</option>
+                    <option value="yonetici">Yönetici (Tam Yetki)</option>
+                </select>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Kullanıcıyı Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById('userModal');
+    const modalContent = document.getElementById('modalContent');
+
+    function openModal() {
+        modal.classList.remove('hidden');
+        setTimeout(() => modalContent.classList.remove('scale-95'), 10);
+    }
+    function closeModal() {
+        modalContent.classList.add('scale-95');
+        setTimeout(() => { 
+            modal.classList.add('hidden'); 
+            document.getElementById('userForm').reset(); 
+        }, 150);
+    }
+
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+            role: document.getElementById('role').value
+        };
+
+        try {
+            const res = await fetch('/api/v1/kullanicilar', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'x-user-role': 'yonetici'
+                },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            
+            if (result.success) {
+                window.location.reload();
+            } else {
+                alert('Hata: ' + result.message);
+            }
+        } catch (err) { 
+            alert('Sunucuya bağlanılamadı!'); 
+        }
+    });
+
+    async function toggleStatus(id, currentStatus) {
+        const newStatus = currentStatus === 'aktif' ? 'pasif' : 'aktif';
+        try {
+            const res = await fetch(`/api/v1/kullanicilar/${id}/status`, {
+                method: 'PUT',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'x-user-role': 'yonetici'
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+            const result = await res.json();
+            
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    }
+</script>
+
+<%- include('partials/footer') %>

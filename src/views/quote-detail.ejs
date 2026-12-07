@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; margin: 0; }
+            .print-container { 
+                box-shadow: none !important; 
+                border: none !important; 
+                width: 100% !important; 
+                max-width: 100% !important; 
+                margin: 0 !important; 
+                padding: 0 !important; 
+            }
+            @page { margin: 15mm; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 p-4 md:p-8 font-sans text-slate-100">
+
+    <!-- Üst Butonlar -->
+    <div class="max-w-4xl mx-auto mb-4 flex justify-between items-center no-print">
+        <a href="/teklifler" class="text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-2 transition">
+            <i class="fa-solid fa-arrow-left"></i> Teklif Listesine Dön
+        </a>
+        <div class="flex gap-2">
+            <button onclick="window.print()" class="bg-slate-600 hover:bg-slate-700 text-white px-4 py-2.5 rounded-lg font-medium shadow-md transition flex items-center gap-2">
+                <i class="fa-solid fa-print"></i> Yazdır
+            </button>
+            <% if (quote.status === 'draft') { %>
+                <button onclick="convertToInvoice()" id="convertBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-lg font-medium shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-check-double"></i> Faturaya Dönüştür
+                </button>
+            <% } %>
+        </div>
+    </div>
+
+    <!-- Teklif Şablonu -->
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl max-w-4xl mx-auto p-8 md:p-12 shadow-xl print-container border border-slate-800 rounded-lg relative">
+        
+        <!-- Fatura Başlığı -->
+        <div class="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-8">
+            <div>
+                <h1 class="text-4xl font-black text-white font-bold text-2xl tracking-tight uppercase">TEKLİF</h1>
+                <p class="text-slate-400 mt-2 font-mono text-lg font-semibold">#<%= quote.quote_number %></p>
+            </div>
+            <div class="text-right">
+                <!-- Dinamik Şirket Bilgileri -->
+                <h2 class="text-2xl font-bold text-indigo-600"><%= settings.company_name %></h2>
+                <p class="text-sm text-slate-400 mt-1"><%= settings.address || 'Adres bilgisi yok' %></p>
+                <p class="text-sm text-slate-400">V.Dairesi: <%= settings.tax_office || '-' %> / V.No: <%= settings.tax_number || '-' %></p>
+                <p class="text-sm text-slate-400"><%= settings.phone || '' %> | <%= settings.email || '' %></p>
+            </div>
+        </div>
+
+        <!-- Müşteri ve Teklif Bilgileri -->
+        <div class="grid grid-cols-2 gap-8 mb-8">
+            <div>
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Sayın (Alıcı)</h3>
+                <p class="text-lg font-bold text-slate-100"><%= cari ? cari.name : 'Bilinmeyen Cari' %></p>
+                <% if (cari) { %>
+                    <p class="text-sm text-slate-300 mt-1"><%= cari.address || 'Adres bilgisi yok' %></p>
+                    <p class="text-sm text-slate-300 mt-1">Tel: <%= cari.phone || '-' %></p>
+                    <% if(cari.tax_office || cari.tax_number) { %>
+                        <p class="text-sm text-slate-300 mt-1">V.Dairesi: <%= cari.tax_office || '-' %> / V.No: <%= cari.tax_number || '-' %></p>
+                    <% } %>
+                <% } %>
+            </div>
+            <div class="text-right">
+                <table class="w-full text-sm">
+                    <tr>
+                        <td class="text-slate-400 font-medium py-1">Teklif Tarihi:</td>
+                        <td class="font-semibold text-slate-100"><%= new Date(quote.issue_date).toLocaleDateString('tr-TR') %></td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-400 font-medium py-1">Durum:</td>
+                        <td class="font-semibold <%= quote.status === 'draft' ? 'text-amber-600' : 'text-emerald-600' %>">
+                            <%= quote.status === 'draft' ? 'Onay Bekliyor' : 'Faturalandı' %>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Teklif Kalemleri Tablosu -->
+        <table class="w-full text-left mb-8 border-collapse">
+            <thead>
+                <tr class="bg-slate-800 text-white text-sm">
+                    <th class="py-3 px-4 rounded-tl-lg">Ürün / Hizmet Açıklaması</th>
+                    <th class="py-3 px-4 text-center">Miktar</th>
+                    <th class="py-3 px-4 text-right">Birim Fiyat</th>
+                    <th class="py-3 px-4 text-right rounded-tr-lg">Tutar</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 border-b border-slate-800">
+                <% quote.items.forEach(item => { %>
+                    <tr class="text-sm">
+                        <td class="py-4 px-4 font-medium text-slate-100"><%= item.stock_name || 'Ürün Silinmiş' %></td>
+                        <td class="py-4 px-4 text-center text-slate-300"><%= item.quantity %> <%= item.unit || '' %></td>
+                        <td class="py-4 px-4 text-right text-slate-300"><%= item.unit_price.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                        <td class="py-4 px-4 text-right font-semibold text-slate-100"><%= item.total_price.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+
+        <!-- Alt Toplamlar -->
+        <div class="flex justify-end">
+            <div class="w-1/2 md:w-1/3">
+                <div class="flex justify-between py-2 text-sm border-b border-slate-100">
+                    <span class="text-slate-400">Ara Toplam:</span>
+                    <span class="font-medium text-slate-100"><%= quote.total_amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</span>
+                </div>
+                <div class="flex justify-between py-3 text-lg font-bold text-white font-bold text-2xl border-b-2 border-slate-800 mt-2">
+                    <span>Genel Toplam:</span>
+                    <span class="text-indigo-600"><%= quote.total_amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-16 text-center text-xs text-slate-400">
+            <p>Bu belge bir teklif/proforma faturasıdır, resmi fatura yerine geçmez.</p>
+            <p><%= settings.company_name %></p>
+        </div>
+    </div>
+
+    <script>
+        async function convertToInvoice() {
+            if (!confirm('Bu teklifi resmi faturaya dönüştürmek istediğinize emin misiniz?\nStok ve cari bakiyeleri otomatik olarak güncellenecektir.')) return;
+
+            const btn = document.getElementById('convertBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> İşleniyor...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(`/api/v1/teklifler/<%= quote.id %>/convert`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Harika! Teklif başarıyla faturaya dönüştürüldü.');
+                    window.location.href = `/faturalar/${result.invoice_id}`; // Yeni faturaya yönlendir
+                } else {
+                    alert('Hata: ' + result.message);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            } catch (error) {
+                alert('Sunucuya bağlanılamadı!');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+
+</body>
+</html>

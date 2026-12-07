@@ -1,0 +1,132 @@
+<%# Dosya yolu: src/views/e-invoice.ejs %>
+<%- include('partials/header') %>
+<%- include('partials/demo-note', { text: "GİB ile gerçek bir bağlantı yoktur. Gönderim, durum sorgulama (rastgele onay/red) ve UBL-TR XML çıktısı örnek amaçlıdır." }) %>
+<%
+  // durum → [etiket, rozet sınıfı]
+  const statuses = {
+    taslak: ['Taslak', 'bg-slate-800 text-slate-300 border border-slate-700'],
+    gib_gonderildi: ['Gönderildi', 'bg-blue-500/10 text-blue-400 border border-blue-500/30'],
+    onaylandi: ['Onaylandı', 'badge-success'],
+    reddedildi: ['Reddedildi', 'badge-danger']
+  };
+%>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-white font-bold text-2xl"><i class="fa-solid fa-file-code text-indigo-400 mr-2"></i> E-Fatura & E-Arşiv</h3>
+        <p class="text-slate-300 text-sm mt-1">Faturalarınızı GİB formatında (XML) simüle edin.</p>
+    </div>
+    <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-md shadow-indigo-900/50">
+        <i class="fa-solid fa-paper-plane"></i> Yeni E-Fatura Gönder
+    </button>
+</div>
+
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl overflow-hidden">
+    <div class="p-5 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-bold text-white">GİB'e Gönderilen Faturalar</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <th class="p-4 font-bold">Fatura No</th>
+                    <th class="p-4 font-bold">Cari Adı</th>
+                    <th class="p-4 font-bold">GİB UUID</th>
+                    <th class="p-4 font-bold text-center">Durum</th>
+                    <th class="p-4 font-bold text-right">Tutar</th>
+                    <th class="p-4 font-bold text-center">İşlem</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                <% if (eInvoices.length === 0) { %>
+                    <tr><td colspan="6" class="p-8 text-center text-slate-400">Henüz e-fatura gönderilmemiş.</td></tr>
+                <% } %>
+                <% eInvoices.forEach(inv => { const st = statuses[inv.status] || statuses.taslak; %>
+                    <tr class="hover:bg-slate-800/50 transition-colors">
+                        <td class="p-4 font-mono text-indigo-400"><%= inv.invoice_number %></td>
+                        <td class="p-4 font-semibold text-slate-200"><%= inv.cari_name || '-' %></td>
+                        <td class="p-4 font-mono text-xs text-slate-400" title="<%= inv.gib_uuid %>"><%= inv.gib_uuid.substring(0, 18) %>...</td>
+                        <td class="p-4 text-center"><span class="<%= st[1] %> px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"><%= st[0] %></span></td>
+                        <td class="p-4 text-right font-black text-slate-100"><%= inv.total_amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                        <td class="p-4">
+                            <div class="flex justify-center gap-2">
+                                <button onclick="checkStatus(<%= inv.id %>)" class="text-blue-400 hover:bg-blue-500/10 p-2 rounded-lg transition" title="GİB Durumu Sorgula"><i class="fa-solid fa-rotate"></i></button>
+                                <a href="/api/v1/e-fatura/<%= inv.id %>/xml" class="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg transition" title="XML İndir"><i class="fa-solid fa-file-arrow-down"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Gönder Modalı -->
+<div id="eInvoiceModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeModal()">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-white">GİB'e E-Fatura Gönder</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-rose-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="eInvoiceForm" class="p-6 space-y-4">
+            <label class="block text-sm text-slate-300">Gönderilecek Fatura
+                <select id="invoice_id" required class="mt-1">
+                    <option value="">-- Fatura Seçin --</option>
+                    <% pendingInvoices.forEach(inv => { %>
+                        <option value="<%= inv.id %>"><%= inv.invoice_number %> - <%= inv.cari_name %> (<%= inv.total_amount %> ₺)</option>
+                    <% }) %>
+                </select>
+                <span class="block text-xs text-slate-400 mt-1">Sadece daha önce GİB'e gönderilmemiş faturalar listelenir.</span>
+            </label>
+            <label class="block text-sm text-slate-300">Fatura Profili
+                <select id="profile" class="mt-1">
+                    <option value="TICARI_FATURA">Ticari Fatura</option>
+                    <option value="TEMEL_FATURA">Temel Fatura</option>
+                </select>
+            </label>
+            <div class="pt-4 flex justify-end gap-3 border-t border-slate-800">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg flex items-center gap-2">
+                    <i class="fa-solid fa-paper-plane"></i> Gönder
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const $ = (id) => document.getElementById(id);
+
+    async function api(url, method, body) {
+        try {
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: body && JSON.stringify(body)
+            });
+            const result = await res.json();
+            if (result.success) { if (result.message && method === 'PUT') alert(result.message); return location.reload(); }
+            alert('Hata: ' + result.message);
+        } catch (err) {
+            alert('Sunucuya bağlanılamadı!');
+        }
+    }
+
+    function openModal() {
+        if ($('invoice_id').options.length <= 1) return alert('E-Fatura olarak gönderilecek yeni bir fatura bulunamadı. Önce normal fatura kesin.');
+        $('eInvoiceForm').reset();
+        $('eInvoiceModal').classList.remove('hidden');
+    }
+    const closeModal = () => $('eInvoiceModal').classList.add('hidden');
+
+    $('eInvoiceForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        api('/api/v1/e-fatura/send', 'POST', { invoice_id: Number($('invoice_id').value), profile: $('profile').value });
+    });
+
+    // GİB durum sorgulama (simülasyon)
+    const checkStatus = (id) => api(`/api/v1/e-fatura/${id}/check-status`, 'PUT');
+</script>
+
+<%- include('partials/footer') %>

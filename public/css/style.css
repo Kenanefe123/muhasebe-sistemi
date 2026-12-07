@@ -1,0 +1,25 @@
+/* Dosya yolu: public/css/style.css */
+html, body { height: 100%; background: #020617; color: #f1f5f9; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+
+/* Koyu tema form elemanları. :where() özgüllüğü 0 yapar, böylece Tailwind sınıfları (py-1, w-72...) ezilmez */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) {
+  width: 100%; background: #1e293b; color: #f1f5f9; border: 1px solid #334155; color-scheme: dark;
+  border-radius: .5rem; padding: .5rem .75rem; outline: none; transition: border-color .15s, box-shadow .15s;
+}
+input::placeholder, textarea::placeholder { color: #94a3b8; }
+:where(input, select, textarea):focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,.3); }
+:where(input, select, textarea):disabled { background: #0f172a; color: #64748b; cursor: not-allowed; }
+select option { background: #1e293b; color: #f1f5f9; }
+input[type="checkbox"], input[type="radio"] { accent-color: #6366f1; }
+input:-webkit-autofill { -webkit-text-fill-color: #f1f5f9; -webkit-box-shadow: 0 0 0 1000px #1e293b inset; }
+
+/* Durum rozetleri (koyu temada okunaklı) */
+.badge-success { background: rgba(16,185,129,.12); color: #34d399; border: 1px solid rgba(16,185,129,.3); }
+.badge-danger  { background: rgba(244,63,94,.12);  color: #fb7185; border: 1px solid rgba(244,63,94,.3); }
+.badge-warning { background: rgba(245,158,11,.12); color: #fbbf24; border: 1px solid rgba(245,158,11,.3); }
+
+/* Scrollbar */
+* { scrollbar-width: thin; scrollbar-color: #334155 #0f172a; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #0f172a; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }

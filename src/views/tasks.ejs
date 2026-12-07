@@ -1,0 +1,155 @@
+<%# Dosya yolu: src/views/tasks.ejs %>
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-white font-bold text-2xl"><i class="fa-solid fa-list-check text-indigo-400 mr-2"></i> Görev Dağıtımı ve Takibi</h3>
+        <p class="text-slate-300 text-sm mt-1">Ekip üyelerinize görev atayın ve işlerin ilerleyişini takip edin.</p>
+    </div>
+    <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md shadow-indigo-900/50">
+        <i class="fa-solid fa-plus"></i> Yeni Görev Ata
+    </button>
+</div>
+
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl overflow-hidden">
+    <div class="p-5 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-bold text-white">Görev Listesi</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <th class="p-4 font-bold">Başlık</th>
+                    <th class="p-4 font-bold">Atanan Kişi</th>
+                    <th class="p-4 font-bold">Öncelik</th>
+                    <th class="p-4 font-bold">Son Tarih</th>
+                    <th class="p-4 font-bold text-center">Durum</th>
+                    <th class="p-4 font-bold text-center">İşlem</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                <% if (tasks.length === 0) { %>
+                    <tr><td colspan="6" class="p-8 text-center text-slate-400">Henüz atanmış görev bulunmuyor.</td></tr>
+                <% } %>
+                <% tasks.forEach(task => { %>
+                    <tr class="hover:bg-slate-800/50 transition-colors">
+                        <td class="p-4">
+                            <div class="font-semibold text-slate-200"><%= task.title %></div>
+                            <div class="text-xs text-slate-400 mt-1 max-w-xs truncate"><%= task.description || '-' %></div>
+                        </td>
+                        <td class="p-4">
+                            <span class="text-xs bg-slate-800 border border-slate-700 text-slate-300 px-2 py-1 rounded">
+                                <i class="fa-solid fa-user mr-1 text-slate-400"></i> <%= task.assigned_to_name || 'Bilinmiyor' %>
+                            </span>
+                        </td>
+                        <td class="p-4">
+                            <% if (task.priority === 'acil') { %>
+                                <span class="badge-danger px-2 py-1 rounded text-[10px] font-bold uppercase"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Acil</span>
+                            <% } else if (task.priority === 'normal') { %>
+                                <span class="px-2 py-1 rounded text-[10px] font-bold uppercase bg-blue-500/10 text-blue-400 border border-blue-500/20">Normal</span>
+                            <% } else { %>
+                                <span class="px-2 py-1 rounded text-[10px] font-bold uppercase bg-slate-800 text-slate-400 border border-slate-700">Düşük</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-slate-400 text-xs font-medium"><%= task.due_date ? new Date(task.due_date).toLocaleDateString('tr-TR') : '-' %></td>
+                        <td class="p-4 text-center">
+                            <% if (task.status === 'bekliyor') { %>
+                                <span class="badge-warning px-2 py-1 rounded-full text-[10px] font-bold uppercase"><i class="fa-solid fa-clock mr-1"></i> Bekliyor</span>
+                            <% } else if (task.status === 'devamediyor') { %>
+                                <span class="px-2 py-1 rounded-full text-[10px] font-bold uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Devam Ediyor</span>
+                            <% } else { %>
+                                <span class="badge-success px-2 py-1 rounded-full text-[10px] font-bold uppercase"><i class="fa-solid fa-check-circle mr-1"></i> Tamamlandı</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-center">
+                            <% if (task.status === 'bekliyor') { %>
+                                <button onclick="updateStatus(<%= task.id %>, 'devamediyor')" class="bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/20 px-3 py-1.5 rounded-lg text-xs font-bold transition">Başla</button>
+                            <% } else if (task.status === 'devamediyor') { %>
+                                <button onclick="updateStatus(<%= task.id %>, 'tamamlandi')" class="bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 px-3 py-1.5 rounded-lg text-xs font-bold transition">Bitir</button>
+                            <% } else { %>
+                                <span class="text-slate-400 text-xs"><i class="fa-solid fa-lock"></i></span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Görev Modalı -->
+<div id="taskModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeModal()">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-white"><i class="fa-solid fa-clipboard-list text-indigo-400 mr-2"></i> Yeni Görev Ata</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-rose-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="taskForm" class="p-6 space-y-4">
+            <label class="block text-sm text-slate-300">Görev Başlığı *
+                <input type="text" id="title" required class="mt-1">
+            </label>
+            <label class="block text-sm text-slate-300">Açıklama
+                <textarea id="description" rows="3" class="mt-1"></textarea>
+            </label>
+            <label class="block text-sm text-slate-300">Atanacak Kişi *
+                <select id="assigned_to" required class="mt-1">
+                    <option value="">-- Kullanıcı Seçin --</option>
+                    <% users.forEach(u => { %><option value="<%= u.id %>"><%= u.username %></option><% }) %>
+                </select>
+            </label>
+            <div class="grid grid-cols-2 gap-4">
+                <label class="block text-sm text-slate-300">Öncelik
+                    <select id="priority" class="mt-1">
+                        <option value="dusuk">Düşük</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="acil">Acil</option>
+                    </select>
+                </label>
+                <label class="block text-sm text-slate-300">Son Tarih
+                    <input type="date" id="due_date" class="mt-1">
+                </label>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t border-slate-800">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">Görevi Ata</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const $ = (id) => document.getElementById(id);
+    const fields = ['title', 'description', 'assigned_to', 'priority', 'due_date'];
+
+    async function api(url, method, body) {
+        try {
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: body && JSON.stringify(body)
+            });
+            const result = await res.json();
+            if (result.success) return location.reload();
+            alert('Hata: ' + result.message);
+        } catch (err) {
+            alert('Sunucuya bağlanılamadı!');
+        }
+    }
+
+    function openModal() {
+        $('taskForm').reset();
+        $('taskModal').classList.remove('hidden');
+        $('title').focus();
+    }
+    const closeModal = () => $('taskModal').classList.add('hidden');
+
+    $('taskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        api('/api/v1/gorev-yonetimi', 'POST', Object.fromEntries(fields.map((f) => [f, $(f).value])));
+    });
+
+    const updateStatus = (id, status) => api(`/api/v1/gorev-yonetimi/${id}/status`, 'PUT', { status });
+</script>
+
+<%- include('partials/footer') %>

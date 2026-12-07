@@ -1,0 +1,120 @@
+<%- include('partials/header') %>
+<%- include('partials/demo-note', { text: "Pazaryeri API'sine bağlanılmaz. \"Siparişleri Senkronize Et\" rastgele örnek siparişler üretir." }) %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-store text-indigo-500 mr-2"></i> Pazaryeri Siparişleri</h3>
+        <p class="text-sm text-slate-400 mt-1">Trendyol, Hepsiburada, N11 vb. platformlardan gelen siparişleri yönetin.</p>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="syncOrders()" id="syncBtn" class="flex-1 md:flex-none bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-rotate"></i> Siparişleri Senkronize Et
+        </button>
+    </div>
+</div>
+
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">Platform</th>
+                    <th class="p-4 font-medium">Sipariş Kodu</th>
+                    <th class="p-4 font-medium">Müşteri</th>
+                    <th class="p-4 font-medium">Tarih</th>
+                    <th class="p-4 font-medium text-right">Tutar</th>
+                    <th class="p-4 font-medium text-center">Durum</th>
+                    <th class="p-4 font-medium text-center">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (orders.length === 0) { %>
+                    <tr><td colspan="7" class="p-8 text-center text-slate-400">Henüz pazaryeri siparişi bulunmuyor. Senkronize etmeyi deneyin.</td></tr>
+                <% } %>
+                <% orders.forEach(order => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4">
+                            <span class="px-2 py-1 rounded text-xs font-bold text-white <%= order.platform_name === 'Trendyol' ? 'bg-orange-500' : (order.platform_name === 'Hepsiburada' ? 'bg-orange-600' : (order.platform_name === 'N11' ? 'bg-purple-600' : 'bg-slate-800')) %>">
+                                <%= order.platform_name %>
+                            </span>
+                        </td>
+                        <td class="p-4 font-mono text-sm"><%= order.order_code %></td>
+                        <td class="p-4 font-medium"><%= order.customer_name %></td>
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(order.created_at).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 text-right font-bold text-slate-100"><%= order.total_amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                        <td class="p-4 text-center">
+                            <% if (order.status === 'yeni') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">Yeni</span>
+                            <% } else if (order.status === 'hazirlaniyor') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Hazırlanıyor</span>
+                            <% } else if (order.status === 'kargolandi') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">Kargolandı</span>
+                            <% } else if (order.status === 'faturalandi') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700"><i class="fa-solid fa-check-circle mr-1"></i> Faturalandı</span>
+                            <% } else { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">İptal</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-center">
+                            <% if (order.status !== 'faturalandi' && order.status !== 'iptal') { %>
+                                <button onclick="convertToInvoice(<%= order.id %>)" class="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg text-xs font-bold transition" title="Faturaya Dönüştür ve Stoktan Düş">
+                                    <i class="fa-solid fa-file-invoice-dollar mr-1"></i> Faturaya Dönüştür
+                                </button>
+                            <% } else { %>
+                                <span class="text-slate-400 text-xs"><i class="fa-solid fa-lock"></i> Kilitli</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Siparişleri Senkronize Et
+    async function syncOrders() {
+        const btn = document.getElementById('syncBtn');
+        const originalText = btn.innerHTML;
+        
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Senkronize Ediliyor...';
+        btn.disabled = true;
+
+        try {
+            const res = await fetch('/api/v1/pazaryeri-siparisleri/sync', { method: 'POST' });
+            const result = await res.json();
+            
+            if (result.success) {
+                alert(result.message);
+                window.location.reload();
+            } else {
+                alert('Hata: ' + result.message);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        } catch (err) { 
+            alert('Sunucuya bağlanılamadı!'); 
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+
+    // Faturaya Dönüştür
+    async function convertToInvoice(id) {
+        if (!confirm('Siparişi faturaya dönüştürmek istediğinize emin misiniz?\nCari hesap oluşturulacak, fatura kesilecek ve stoktan 1 adet düşülecektir.')) return;
+
+        try {
+            const res = await fetch(`/api/v1/pazaryeri-siparisleri/${id}/invoice`, { method: 'POST' });
+            const result = await res.json();
+            
+            if (result.success) {
+                alert(result.message);
+                window.location.reload();
+            } else {
+                alert('Hata: ' + result.message);
+            }
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    }
+</script>
+
+<%- include('partials/footer') %>

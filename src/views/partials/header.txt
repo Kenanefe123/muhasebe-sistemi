@@ -1,0 +1,473 @@
+<%
+  const pageTitle = locals.title || 'Dashboard';
+  const activePage = locals.activePage || '';
+  const currentUser = locals.user || { name: 'Yönetici', role: 'Sistem Yöneticisi', email: 'admin@erp.local' };
+  const userInitial = (currentUser.name || 'Y').toString().charAt(0).toUpperCase();
+
+  const menuGroups = [
+    {
+      label: 'Genel',
+      items: [
+        { key: 'dashboard', href: '/dashboard', icon: 'fa-gauge-high', label: 'Dashboard' }
+      ]
+    },
+    {
+      label: 'Ticaret',
+      items: [
+        { key: 'cariler', href: '/cariler', icon: 'fa-address-book', label: 'Cari Hesaplar' },
+        { key: 'faturalar', href: '/faturalar', icon: 'fa-file-invoice-dollar', label: 'Faturalar' },
+        { key: 'siparisler', href: '/siparisler', icon: 'fa-cart-shopping', label: 'Siparişler' },
+        { key: 'teklifler', href: '/teklifler', icon: 'fa-file-signature', label: 'Teklifler' },
+        { key: 'satin-alma', href: '/satin-alma', icon: 'fa-bag-shopping', label: 'Satın Alma' },
+        { key: 'pos', href: '/pos', icon: 'fa-cash-register', label: 'Hızlı Satış (POS)' }
+      ]
+    },
+    {
+      label: 'Stok & Üretim',
+      items: [
+        { key: 'stok', href: '/stok', icon: 'fa-boxes-stacked', label: 'Stok & Depo' },
+        { key: 'subeler', href: '/subeler', icon: 'fa-warehouse', label: 'Şube & Depo Yönetimi' },
+        { key: 'uretim', href: '/uretim', icon: 'fa-industry', label: 'Üretim Takibi' }
+      ]
+    },
+    {
+      label: 'Finans',
+      items: [
+        { key: 'banka-kasa', href: '/banka-kasa', icon: 'fa-building-columns', label: 'Banka & Kasa' },
+        { key: 'finans', href: '/finans', icon: 'fa-coins', label: 'Finans & Giderler' },
+        { key: 'giderler', href: '/giderler', icon: 'fa-receipt', label: 'Gider Yönetimi' },
+        { key: 'cek-senet', href: '/cek-senet', icon: 'fa-money-check-dollar', label: 'Çek & Senet' }
+      ]
+    },
+    {
+      label: 'Organizasyon',
+      items: [
+        { key: 'gorevler', href: '/gorevler', icon: 'fa-list-check', label: 'Görev Dağıtımı' },
+        { key: 'personel', href: '/personel', icon: 'fa-users', label: 'Personel & Bordro' },
+        { key: 'crm', href: '/crm', icon: 'fa-handshake', label: 'Müşteri İlişkileri (CRM)' },
+        { key: 'projeler', href: '/projeler', icon: 'fa-diagram-project', label: 'Projeler' },
+        { key: 'destek', href: '/destek', icon: 'fa-headset', label: 'Destek Talepleri' }
+      ]
+    },
+    {
+      label: 'Raporlama & Analiz',
+      items: [
+        { key: 'raporlar', href: '/raporlar', icon: 'fa-chart-pie', label: 'Raporlar & Yönetim' },
+        { key: 'is-zekasi', href: '/is-zekasi', icon: 'fa-brain', label: 'İş Zekası & Analiz' }
+      ]
+    },
+    {
+      label: 'Resmi İşlemler',
+      items: [
+        { key: 'e-fatura', href: '/e-fatura', icon: 'fa-file-circle-check', label: 'E-Fatura / E-Arşiv' },
+        { key: 'e-defter', href: '/e-defter', icon: 'fa-book', label: 'E-Defter' }
+      ]
+    },
+    {
+      label: 'Sistem',
+      items: [
+        { key: 'entegrasyonlar', href: '/entegrasyonlar', icon: 'fa-plug', label: 'API & Entegrasyonlar' },
+        { key: 'loglar', href: '/loglar', icon: 'fa-clock-rotate-left', label: 'Sistem Logları' },
+        { key: 'yedekleme', href: '/yedekleme', icon: 'fa-cloud-arrow-up', label: 'Yedekleme & Geri Yükleme' },
+        { key: 'ayarlar', href: '/ayarlar', icon: 'fa-gear', label: 'Sistem & Ayarlar' }
+      ]
+    }
+  ];
+%><!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title><%= pageTitle %> | SaaS ERP</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    html, body {
+      height: 100%;
+      background-color: #020617;
+      color: #f1f5f9;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    }
+
+    /* Koyu tema form stilleri */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+    select,
+    textarea {
+      background-color: #0f172a;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #64748b;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus,
+    select:focus,
+    textarea:focus {
+      background-color: #0b1220;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+      background-color: #1e293b;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    select option {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+      accent-color: #3b82f6;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator,
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+
+    /* Tarayıcı otomatik doldurma (autofill) koyu tema uyumu */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+      -webkit-text-fill-color: #f1f5f9;
+      -webkit-box-shadow: 0 0 0px 1000px #0f172a inset;
+      transition: background-color 5000s ease-in-out 0s;
+      caret-color: #f1f5f9;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #334155 #0f172a;
+    }
+
+    /* Sidebar geçiş animasyonu */
+    #sidebar {
+      transition: width 0.3s ease;
+    }
+
+    .sidebar-link {
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+  <div class="flex h-screen overflow-hidden bg-slate-950">
+
+    <!-- ==================== SOL SIDEBAR ==================== -->
+    <aside id="sidebar" class="w-64 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full">
+
+      <!-- Logo / Marka -->
+      <div class="h-16 flex items-center px-4 border-b border-slate-800 flex-shrink-0">
+        <a href="/dashboard" class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-blue-600/30">
+            <i class="fa-solid fa-cubes text-white text-lg"></i>
+          </div>
+          <div class="sidebar-text min-w-0">
+            <div class="text-base font-bold text-slate-100 leading-tight truncate">SaaS ERP</div>
+            <div class="text-[11px] text-slate-400 leading-tight truncate">Kurumsal Yönetim Paneli</div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Menü -->
+      <nav class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1">
+        <% menuGroups.forEach(function(group, groupIndex) { %>
+          <!-- Grup başlığı (genişken görünür) -->
+          <div class="sidebar-group-label sidebar-text px-3 <%= groupIndex === 0 ? 'pt-0' : 'pt-4' %> pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <%= group.label %>
+          </div>
+          <!-- Grup ayracı (daralmışken görünür) -->
+          <% if (groupIndex !== 0) { %>
+            <div class="sidebar-divider hidden my-2 border-t border-slate-800"></div>
+          <% } %>
+
+          <% group.items.forEach(function(item) {
+               const isActive = activePage === item.key;
+          %>
+            <a href="<%= item.href %>"
+               title="<%= item.label %>"
+               class="sidebar-link group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                      <%= isActive
+                          ? 'bg-blue-600/15 text-blue-400 border border-blue-500/30'
+                          : 'text-slate-300 hover:bg-slate-800 hover:text-slate-100 border border-transparent' %>">
+              <i class="fa-solid <%= item.icon %> w-5 text-center text-base flex-shrink-0
+                        <%= isActive ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-200' %>"></i>
+              <span class="sidebar-text truncate"><%= item.label %></span>
+            </a>
+          <% }); %>
+        <% }); %>
+      </nav>
+
+      <!-- Sidebar alt kullanıcı kartı -->
+      <div class="border-t border-slate-800 p-3 flex-shrink-0">
+        <div class="flex items-center gap-3 px-2 py-2 rounded-lg bg-slate-800/50">
+          <div class="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
+            <%= userInitial %>
+          </div>
+          <div class="sidebar-text min-w-0">
+            <div class="text-sm font-semibold text-slate-100 truncate"><%= currentUser.name %></div>
+            <div class="text-[11px] text-slate-400 truncate"><%= currentUser.role %></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <!-- ==================== /SOL SIDEBAR ==================== -->
+
+    <!-- ==================== SAĞ İÇERİK ALANI ==================== -->
+    <div class="flex-1 flex flex-col min-w-0 h-full">
+
+      <!-- Üst Bar -->
+      <header class="h-16 flex-shrink-0 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 sm:px-6">
+
+        <!-- Sol: Hamburger + Başlık -->
+        <div class="flex items-center gap-4 min-w-0">
+          <button id="sidebarToggle" type="button" aria-label="Menüyü aç/kapat"
+                  class="w-10 h-10 flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <h1 class="text-lg font-semibold text-slate-100 truncate"><%= pageTitle %></h1>
+        </div>
+
+        <!-- Orta: Arama -->
+        <div class="hidden md:flex flex-1 max-w-md mx-6">
+          <div class="relative w-full">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+            <input type="text" id="globalSearch" placeholder="Cari, fatura, stok veya sipariş ara..."
+                   class="w-full text-sm" style="padding-left: 2.25rem;">
+          </div>
+        </div>
+
+        <!-- Sağ: Bildirimler + Kullanıcı -->
+        <div class="flex items-center gap-2 sm:gap-3">
+
+          <!-- Hızlı Satış kısayolu -->
+          <a href="/pos" title="Hızlı Satış (POS)"
+             class="hidden sm:flex w-10 h-10 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+            <i class="fa-solid fa-cash-register"></i>
+          </a>
+
+          <!-- Bildirimler -->
+          <button type="button" title="Bildirimler"
+                  class="relative w-10 h-10 flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+            <i class="fa-solid fa-bell"></i>
+            <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500 ring-2 ring-slate-900"></span>
+          </button>
+
+          <!-- Kullanıcı menüsü -->
+          <div class="relative">
+            <button id="userMenuButton" type="button"
+                    class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg hover:bg-slate-800 transition-colors focus:outline-none">
+              <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-sm font-bold text-white">
+                <%= userInitial %>
+              </div>
+              <div class="hidden sm:block text-left">
+                <div class="text-sm font-semibold text-slate-100 leading-tight"><%= currentUser.name %></div>
+                <div class="text-[11px] text-slate-400 leading-tight"><%= currentUser.role %></div>
+              </div>
+              <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+
+            <div id="userMenu" class="hidden absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl shadow-black/50 z-50 overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-800">
+                <div class="text-sm font-semibold text-slate-100 truncate"><%= currentUser.name %></div>
+                <div class="text-xs text-slate-400 truncate"><%= currentUser.email || '' %></div>
+              </div>
+              <a href="/profil" class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">
+                <i class="fa-solid fa-user w-4 text-center text-slate-400"></i> Profilim
+              </a>
+              <a href="/ayarlar" class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">
+                <i class="fa-solid fa-gear w-4 text-center text-slate-400"></i> Ayarlar
+              </a>
+              <div class="border-t border-slate-800"></div>
+              <a href="/logout" class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:bg-slate-800 hover:text-red-300">
+                <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> Çıkış Yap
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+      <!-- /Üst Bar -->
+
+      <!-- Ana İçerik (footer.ejs içinde kapatılır: </main></div></div></body></html>) -->
+      <main id="mainContent" class="flex-1 overflow-y-auto bg-slate-950 p-4 sm:p-6">
+
+<script>
+  (function () {
+    var sidebar = document.getElementById('sidebar');
+    var toggleButton = document.getElementById('sidebarToggle');
+    var userMenuButton = document.getElementById('userMenuButton');
+    var userMenu = document.getElementById('userMenu');
+    var STORAGE_KEY = 'erp_sidebar_collapsed';
+
+    if (!sidebar || !toggleButton) {
+      return;
+    }
+
+    function applySidebarState(collapsed) {
+      var texts = sidebar.querySelectorAll('.sidebar-text');
+      var dividers = sidebar.querySelectorAll('.sidebar-divider');
+      var links = sidebar.querySelectorAll('.sidebar-link');
+
+      if (collapsed) {
+        sidebar.classList.remove('w-64');
+        sidebar.classList.add('w-20');
+      } else {
+        sidebar.classList.remove('w-20');
+        sidebar.classList.add('w-64');
+      }
+
+      texts.forEach(function (el) {
+        if (collapsed) {
+          el.classList.add('hidden');
+        } else {
+          el.classList.remove('hidden');
+        }
+      });
+
+      dividers.forEach(function (el) {
+        if (collapsed) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      links.forEach(function (el) {
+        if (collapsed) {
+          el.classList.add('justify-center');
+        } else {
+          el.classList.remove('justify-center');
+        }
+      });
+    }
+
+    var isCollapsed = false;
+    try {
+      isCollapsed = localStorage.getItem(STORAGE_KEY) === '1';
+    } catch (e) {
+      isCollapsed = false;
+    }
+    applySidebarState(isCollapsed);
+
+    toggleButton.addEventListener('click', function () {
+      isCollapsed = !isCollapsed;
+      applySidebarState(isCollapsed);
+      try {
+        localStorage.setItem(STORAGE_KEY, isCollapsed ? '1' : '0');
+      } catch (e) {}
+    });
+
+    // Kullanıcı menüsü aç/kapat
+    if (userMenuButton && userMenu) {
+      userMenuButton.addEventListener('click', function (event) {
+        event.stopPropagation();
+        userMenu.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', function (event) {
+        if (!userMenu.contains(event.target) && !userMenuButton.contains(event.target)) {
+          userMenu.classList.add('hidden');
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          userMenu.classList.add('hidden');
+        }
+      });
+    }
+  })();
+</script>
+<!-- Sağ Üst Alan -->
+      <div class="flex items-center space-x-4">
+        
+        <!-- Paket Göstergesi (Başlangıç / Kurumsal / Pro) -->
+        <div class="hidden md:flex items-center space-x-2 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 border border-blue-500/30 px-3 py-1.5 rounded-lg shadow-sm">
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+          <span class="text-xs font-semibold text-blue-300">Kurumsal Paket</span>
+        </div>
+
+        <!-- Bildirim ve Profil Alanı -->
+        <div class="flex items-center space-x-3 bg-slate-800/50 border border-slate-700/40 px-3 py-1.5 rounded-lg">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-xs font-medium text-slate-300">Sistem Aktif</span>
+        </div>
+      </div>
+      <script>
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarTexts = document.querySelectorAll('.sidebar-text');
+    const categoryTitles = document.querySelectorAll('aside nav .text-\\[10px\\]'); // Kategori başlıkları
+
+    sidebarToggle.addEventListener('click', () => {
+      // Sidebar genişliğini değiştir
+      sidebar.classList.toggle('w-64');
+      sidebar.classList.toggle('w-20');
+      
+      // Yazıları ve kategori başlıklarını gizle/göster
+      sidebarTexts.forEach(el => el.classList.toggle('hidden'));
+      categoryTitles.forEach(el => el.classList.toggle('hidden'));
+    });
+  </script>
+</body>
+</html>

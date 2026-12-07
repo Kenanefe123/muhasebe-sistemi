@@ -1,0 +1,73 @@
+<%- include('partials/header') %>
+
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-800/30">
+        <div>
+            <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-shield-halved mr-2 text-indigo-500"></i> Sistem Aktivite Kayıtları</h3>
+            <p class="text-sm text-slate-400 mt-1">Sistemde gerçekleştirilen kritik işlemlerin geçmişi.</p>
+        </div>
+        <button onclick="clearLogs()" class="bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+            <i class="fa-solid fa-broom"></i> Eski Logları Temizle (30 Gün+)
+        </button>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">Tarih / Saat</th>
+                    <th class="p-4 font-medium">Kullanıcı</th>
+                    <th class="p-4 font-medium">İşlem (Action)</th>
+                    <th class="p-4 font-medium">Açıklama</th>
+                    <th class="p-4 font-medium">IP Adresi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (logs.length === 0) { %>
+                    <tr><td colspan="5" class="p-8 text-center text-slate-400">Henüz kayıtlı bir sistem logu bulunmuyor.</td></tr>
+                <% } %>
+                <% logs.forEach(log => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 text-sm text-slate-400 whitespace-nowrap">
+                            <%= new Date(log.created_at).toLocaleString('tr-TR') %>
+                        </td>
+                        <td class="p-4 font-medium">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-slate-100 text-slate-200 border border-slate-800">
+                                <i class="fa-solid fa-user-circle mr-1"></i> <%= log.user %>
+                            </span>
+                        </td>
+                        <td class="p-4 font-medium">
+                            <% if (log.action.includes('Silme') || log.action.includes('İptal')) { %>
+                                <span class="text-red-600"><i class="fa-solid fa-trash-can mr-1"></i> <%= log.action %></span>
+                            <% } else if (log.action.includes('Ekleme') || log.action.includes('Kesme') || log.action.includes('Oluşturma')) { %>
+                                <span class="text-emerald-600"><i class="fa-solid fa-circle-plus mr-1"></i> <%= log.action %></span>
+                            <% } else { %>
+                                <span class="text-indigo-600"><i class="fa-solid fa-pen-to-square mr-1"></i> <%= log.action %></span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-sm text-slate-300"><%= log.description || '-' %></td>
+                        <td class="p-4 font-mono text-sm text-slate-400"><%= log.ip_address %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function clearLogs() {
+        if (!confirm('30 günden eski tüm log kayıtları kalıcı olarak silinecek. Onaylıyor musunuz?')) return;
+
+        try {
+            const res = await fetch('/api/v1/loglar/clear', { method: 'DELETE' });
+            const result = await res.json();
+            if (result.success) {
+                alert(result.message);
+                window.location.reload();
+            } else {
+                alert('Hata: ' + result.message);
+            }
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    }
+</script>
+
+<%- include('partials/footer') %>

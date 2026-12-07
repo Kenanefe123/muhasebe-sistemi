@@ -1,0 +1,153 @@
+<%# Dosya yolu: src/views/partials/sidebar.ejs %>
+<%
+  // [grup, [[anahtar, ikon, etiket], ...]]  — adres = '/' + anahtar (dashboard hariç), anahtar = viewRoutes'taki activePage
+  const menu = [
+    ['Genel', [['dashboard', 'fa-gauge-high', 'Dashboard']]],
+    ['Ticaret', [
+      ['cariler', 'fa-address-book', 'Cari Hesaplar'],
+      ['faturalar', 'fa-file-invoice-dollar', 'Faturalar'],
+      ['teklifler', 'fa-file-signature', 'Teklifler'],
+      ['irsaliyeler', 'fa-truck-ramp-box', 'İrsaliyeler'],
+      ['hizli-satis', 'fa-cash-register', 'Hızlı Satış (POS)'],
+      ['pazaryeri-siparisleri', 'fa-store', 'Pazaryeri Siparişleri']
+    ]],
+    ['Stok & Üretim', [
+      ['stoklar', 'fa-boxes-stacked', 'Stoklar'],
+      ['depolar', 'fa-warehouse', 'Depo Yönetimi'],
+      ['uretim', 'fa-industry', 'Üretim Takibi'],
+      ['kalite-kontrol', 'fa-clipboard-check', 'Kalite Kontrol']
+    ]],
+    ['Finans', [
+      ['bankalar', 'fa-building-columns', 'Banka Hesapları'],
+      ['finans', 'fa-coins', 'Kasa / Finans'],
+      ['giderler', 'fa-receipt', 'Giderler'],
+      ['cekler', 'fa-money-check-dollar', 'Çek & Senet'],
+      ['doviz-kurlari', 'fa-money-bill-transfer', 'Döviz Kurları'],
+      ['masraf-yonetimi', 'fa-wallet', 'Masraf & Avans'],
+      ['butce-yonetimi', 'fa-bullseye', 'Bütçe & Hedef']
+    ]],
+    ['Organizasyon', [
+      ['gorev-yonetimi', 'fa-list-check', 'Görev Dağıtımı'],
+      ['personel', 'fa-users', 'Personel & Bordro'],
+      ['demirbaslar', 'fa-laptop', 'Demirbaşlar'],
+      ['crm', 'fa-handshake', 'CRM'],
+      ['projeler', 'fa-diagram-project', 'Projeler'],
+      ['destek-talepleri', 'fa-headset', 'Destek Talepleri'],
+      ['musteri-portali', 'fa-door-open', 'Müşteri Portalı']
+    ]],
+    ['Raporlama', [
+      ['raporlar', 'fa-chart-pie', 'Raporlar'],
+      ['is-zekasi', 'fa-brain', 'İş Zekası']
+    ]],
+    ['Resmi İşlemler', [['e-fatura', 'fa-file-circle-check', 'E-Fatura / E-Arşiv']]],
+    ['Sistem', [
+      ['abonelikler', 'fa-gem', 'Abonelikler'],
+      ['api-yonetimi', 'fa-plug', 'API & Entegrasyonlar'],
+      ['loglar', 'fa-clock-rotate-left', 'İşlem Logları'],
+      ['denetim-loglari', 'fa-user-shield', 'Denetim Günlükleri'],
+      ['kullanicilar', 'fa-user-gear', 'Kullanıcılar'],
+      ['sistem-yonetimi', 'fa-server', 'Sistem Yönetimi'],
+      ['ayarlar', 'fa-gear', 'Ayarlar']
+    ]]
+  ];
+  const active = locals.activePage || '';
+  const allowed = locals.canAccess || (() => true);
+%>
+<style>
+  #sidebar { width: 16rem; transition: width .3s ease; }
+  #sidebar.collapsed { width: 5rem; }
+  #sidebar.collapsed .sidebar-text { display: none; }
+  #sidebar.collapsed .sidebar-link { justify-content: center; }
+
+  /* Accordion: grid-template-rows 0fr → 1fr ile yükseklik animasyonu */
+  .group-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s ease, visibility 0s .25s; }
+  .menu-group[data-open="true"] > .group-body { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+  .chevron { transition: transform .25s ease; transform: rotate(-90deg); }                 /* ▸ kapalı */
+  .menu-group[data-open="true"] > .group-toggle .chevron { transform: rotate(0deg); }       /* ▾ açık */
+  #sidebar.no-anim * { transition: none !important; }                                       /* ilk yüklemede animasyon yok */
+  /* Daraltılmış (ikon) modda başlıklar gizli olduğundan tüm gruplar açık kalır */
+  #sidebar.collapsed .group-body { grid-template-rows: 1fr; visibility: visible; }
+</style>
+
+<aside id="sidebar" class="no-anim flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col h-full">
+  <div class="h-16 flex items-center px-4 border-b border-slate-800 flex-shrink-0">
+    <a href="/" class="flex items-center gap-3 min-w-0">
+      <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0">
+        <i class="fa-solid fa-cubes text-white text-lg"></i>
+      </div>
+      <div class="sidebar-text min-w-0">
+        <div class="text-base font-bold text-slate-100 truncate"><%= locals.companyName || 'SaaS ERP' %></div>
+        <div class="text-[11px] text-slate-400 truncate">Yönetim Paneli</div>
+      </div>
+    </a>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
+    <% menu.forEach(([group, items]) => {
+         const hasActive = items.some(([key]) => key === active); %>
+      <div class="menu-group" data-group="<%= group %>" data-active="<%= hasActive %>" data-open="<%= hasActive %>">
+        <button type="button" class="group-toggle sidebar-text w-full flex items-center justify-between px-3 py-2 mt-1 rounded-lg text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 hover:bg-slate-800/50"
+                aria-expanded="<%= hasActive %>">
+          <span><%= group %></span>
+          <i class="chevron fa-solid fa-chevron-down text-[10px]"></i>
+        </button>
+
+        <div class="group-body">
+          <div class="overflow-hidden min-h-0 space-y-1">
+            <% items.forEach(([key, icon, label]) => {
+                 const href = key === 'dashboard' ? '/' : '/' + key;
+                 const locked = !allowed(href);
+                 const cls = key === active
+                   ? 'bg-blue-600/15 text-blue-400 border-blue-500/30'
+                   : locked ? 'text-slate-500 hover:bg-slate-800 border-transparent'
+                            : 'text-slate-300 hover:bg-slate-800 hover:text-slate-100 border-transparent'; %>
+              <a href="<%= locked ? '/ayarlar?upgrade=true' : href %>" title="<%= label %><%= locked ? ' (paket yükseltme gerekli)' : '' %>"
+                 class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium border <%= cls %>">
+                <i class="fa-solid <%= icon %> w-5 text-center flex-shrink-0"></i>
+                <span class="sidebar-text truncate"><%= label %></span>
+                <% if (locked) { %><i class="sidebar-text fa-solid fa-lock ml-auto text-xs"></i><% } %>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </nav>
+</aside>
+
+<script>
+  (function () {
+    var sidebar = document.getElementById('sidebar');
+    var groups = sidebar.querySelectorAll('.menu-group');
+    var KEY = 'erp_menu_groups';
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    try { if (localStorage.getItem('erp_sidebar') === '1') sidebar.classList.add('collapsed'); } catch (e) {}
+
+    // Kayıtlı durumu uygula; aktif sayfanın grubu her zaman açık kalır
+    groups.forEach(function (g) {
+      if (g.dataset.active !== 'true' && g.dataset.group in saved) g.dataset.open = String(saved[g.dataset.group]);
+      g.querySelector('.group-toggle').setAttribute('aria-expanded', g.dataset.open);
+    });
+    // İlk boyamadan sonra animasyonları aç
+    requestAnimationFrame(function () { requestAnimationFrame(function () { sidebar.classList.remove('no-anim'); }); });
+
+    document.addEventListener('click', function (e) {
+      // Kategori başlığı: aç / kapat ve durumu kaydet
+      var toggle = e.target.closest('.group-toggle');
+      if (toggle) {
+        var g = toggle.parentElement;
+        g.dataset.open = String(g.dataset.open !== 'true');
+        toggle.setAttribute('aria-expanded', g.dataset.open);
+        groups.forEach(function (x) { saved[x.dataset.group] = x.dataset.open === 'true'; });
+        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) {}
+        return;
+      }
+      // Menüyü daralt / genişlet (header'daki buton)
+      if (e.target.closest('#sidebarToggle')) {
+        var collapsed = sidebar.classList.toggle('collapsed');
+        try { localStorage.setItem('erp_sidebar', collapsed ? '1' : '0'); } catch (err) {}
+      }
+    });
+  })();
+</script>

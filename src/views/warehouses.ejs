@@ -1,0 +1,193 @@
+<%# Dosya yolu: src/views/warehouses.ejs %>
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-white font-bold text-2xl"><i class="fa-solid fa-warehouse text-indigo-400 mr-2"></i> Çoklu Depo Yönetimi</h3>
+        <p class="text-slate-300 text-sm mt-1">Farklı lokasyonlardaki depolarınızı yönetin ve transfer yapın.</p>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openTransferModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md shadow-blue-900/50">
+            <i class="fa-solid fa-truck-fast"></i> Transfer
+        </button>
+        <button onclick="openWarehouseModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md shadow-emerald-900/50">
+            <i class="fa-solid fa-plus"></i> Yeni Depo
+        </button>
+    </div>
+</div>
+
+<!-- Depo Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+    <% if (warehouses.length === 0) { %>
+        <div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl shadow-xl p-8 text-center text-slate-400">Henüz kayıtlı depo bulunmuyor.</div>
+    <% } %>
+    <% warehouses.forEach(w => { %>
+        <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl p-6 hover:border-indigo-500/50 transition-colors">
+            <div class="w-12 h-12 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-xl flex items-center justify-center text-2xl mb-4">
+                <i class="fa-solid fa-warehouse"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white"><%= w.name %></h3>
+            <p class="text-sm text-slate-400 mt-1"><i class="fa-solid fa-location-dot mr-1"></i> <%= w.location || 'Konum belirtilmedi' %></p>
+        </div>
+    <% }) %>
+</div>
+
+<!-- Transfer Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl overflow-hidden">
+    <div class="p-5 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-400"></i> Son Transferler</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <th class="p-4 font-bold">Tarih</th>
+                    <th class="p-4 font-bold">Ürün</th>
+                    <th class="p-4 font-bold">Kaynak</th>
+                    <th class="p-4 font-bold">Hedef</th>
+                    <th class="p-4 font-bold text-right">Miktar</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                <% if (transfers.length === 0) { %>
+                    <tr><td colspan="5" class="p-8 text-center text-slate-400">Henüz transfer yapılmamış.</td></tr>
+                <% } %>
+                <% transfers.forEach(tr => { %>
+                    <tr class="hover:bg-slate-800/50 transition-colors">
+                        <td class="p-4 text-slate-400 font-medium"><%= new Date(tr.created_at).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 font-semibold text-slate-200"><%= tr.product_name %></td>
+                        <td class="p-4"><span class="px-2.5 py-1 rounded text-[10px] uppercase font-bold badge-danger"><%= tr.from_name %></span></td>
+                        <td class="p-4"><span class="px-2.5 py-1 rounded text-[10px] uppercase font-bold badge-success"><%= tr.to_name %></span></td>
+                        <td class="p-4 text-right font-black text-slate-100"><%= tr.quantity %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Depo Modalı -->
+<div id="warehouseModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeModals()">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-white"><i class="fa-solid fa-warehouse text-emerald-400 mr-2"></i> Yeni Depo</h3>
+            <button onclick="closeModals()" class="text-slate-400 hover:text-rose-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="warehouseForm" class="p-6 space-y-4">
+            <label class="block text-sm text-slate-300">Depo Adı *
+                <input type="text" id="wh_name" required class="mt-1">
+            </label>
+            <label class="block text-sm text-slate-300">Konum
+                <input type="text" id="wh_location" placeholder="Örn: İstanbul / Tuzla" class="mt-1">
+            </label>
+            <label class="block text-sm text-slate-300">Açıklama
+                <textarea id="wh_description" rows="2" class="mt-1"></textarea>
+            </label>
+            <div class="pt-4 flex justify-end gap-3 border-t border-slate-800">
+                <button type="button" onclick="closeModals()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Depo Ekle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Transfer Modalı -->
+<div id="transferModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeModals()">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-white"><i class="fa-solid fa-truck-fast text-blue-400 mr-2"></i> Depolar Arası Transfer</h3>
+            <button onclick="closeModals()" class="text-slate-400 hover:text-rose-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="transferForm" class="p-6 space-y-4">
+            <label class="block text-sm text-slate-300">Kaynak Depo
+                <select id="source" required class="mt-1">
+                    <% warehouses.forEach(w => { %><option value="<%= w.id %>"><%= w.name %></option><% }) %>
+                </select>
+            </label>
+            <label class="block text-sm text-slate-300">Ürün
+                <select id="product" required class="mt-1"></select>
+            </label>
+            <label class="block text-sm text-slate-300">Hedef Depo
+                <select id="target" required class="mt-1"></select>
+            </label>
+            <label class="block text-sm text-slate-300">Miktar
+                <input type="number" id="quantity" min="0.01" step="0.01" value="1" required class="mt-1">
+            </label>
+            <div class="pt-4 flex justify-end gap-3 border-t border-slate-800">
+                <button type="button" onclick="closeModals()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Transfer Et</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const $ = (id) => document.getElementById(id);
+    const warehouses = <%- JSON.stringify(warehouses.map(w => ({ id: w.id, name: w.name }))).replace(/</g, '\\u003c') %>;
+    const products = <%- JSON.stringify(products.map(p => ({ id: p.id, name: p.name, wh: p.warehouse_id, qty: p.stock_quantity, unit: p.unit }))).replace(/</g, '\\u003c') %>;
+
+    async function api(url, body) {
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const result = await res.json();
+            if (result.success) return location.reload();
+            alert('Hata: ' + result.message);
+        } catch (err) {
+            alert('Sunucuya bağlanılamadı!');
+        }
+    }
+
+    const closeModals = () => ['warehouseModal', 'transferModal'].forEach((id) => $(id).classList.add('hidden'));
+
+    // --- Yeni Depo ---
+    function openWarehouseModal() {
+        $('warehouseForm').reset();
+        $('warehouseModal').classList.remove('hidden');
+        $('wh_name').focus();
+    }
+
+    $('warehouseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        api('/api/v1/depolar', {
+            name: $('wh_name').value.trim(),
+            location: $('wh_location').value,
+            description: $('wh_description').value
+        });
+    });
+
+    // --- Transfer: ürün ve hedef listesi kaynak depoya göre dolar ---
+    function fillTransferLists() {
+        const source = Number($('source').value);
+        $('product').replaceChildren(...products.filter((p) => p.wh === source)
+            .map((p) => new Option(`${p.name} (Stok: ${p.qty} ${p.unit || ''})`, p.id)));
+        if (!$('product').options.length) $('product').add(new Option('Bu depoda ürün yok', ''));
+        $('target').replaceChildren(...warehouses.filter((w) => w.id !== source).map((w) => new Option(w.name, w.id)));
+    }
+    $('source').addEventListener('change', fillTransferLists);
+
+    function openTransferModal() {
+        if (warehouses.length < 2) return alert('Transfer için en az 2 depo gerekir. Önce yeni bir depo ekleyin.');
+        $('quantity').value = 1;
+        fillTransferLists();
+        $('transferModal').classList.remove('hidden');
+    }
+
+    $('transferForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!$('product').value) return alert('Kaynak depoda transfer edilecek ürün yok.');
+        api('/api/v1/depolar/transfer', {
+            product_id: Number($('product').value),
+            source_warehouse_id: Number($('source').value),
+            target_warehouse_id: Number($('target').value),
+            quantity: parseFloat($('quantity').value)
+        });
+    });
+</script>
+
+<%- include('partials/footer') %>

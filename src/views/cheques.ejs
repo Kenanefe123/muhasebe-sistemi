@@ -1,0 +1,196 @@
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-white font-bold text-2xl"><i class="fa-solid fa-money-check-dollar text-indigo-400 mr-2"></i> Çek ve Senet Takibi</h3>
+        <p class="text-slate-300 text-sm mt-1">Portföyünüzdeki çekleri ve senetleri yönetin.</p>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md shadow-indigo-900/50">
+            <i class="fa-solid fa-plus"></i> Yeni Çek/Senet Ekle
+        </button>
+    </div>
+</div>
+
+<!-- Çek/Senet Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <th class="p-4 font-bold">Vade Tarihi</th>
+                    <th class="p-4 font-bold">Cari Adı</th>
+                    <th class="p-4 font-bold">Tür</th>
+                    <th class="p-4 font-bold">Açıklama</th>
+                    <th class="p-4 font-bold text-right">Tutar</th>
+                    <th class="p-4 font-bold text-center">Durum</th>
+                    <th class="p-4 font-bold text-center">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                <% if (cheques.length === 0) { %>
+                    <tr><td colspan="7" class="p-8 text-center text-slate-500">Henüz portföye eklenmiş çek/senet bulunmuyor.</td></tr>
+                <% } %>
+                <% cheques.forEach(ch => { 
+                    const isOverdue = new Date(ch.due_date) < new Date() && ch.portfolio_status === 'portfolio';
+                %>
+                    <tr class="hover:bg-slate-800/50 transition-colors">
+                        <td class="p-4 font-medium <%= isOverdue ? 'text-rose-400' : 'text-slate-300' %>">
+                            <%= new Date(ch.due_date).toLocaleDateString('tr-TR') %>
+                            <% if (isOverdue) { %><span class="ml-2 text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-1.5 py-0.5 rounded">Vadesi Geçti</span><% } %>
+                        </td>
+                        <td class="p-4"><%= ch.cari_name || 'Kendi Çekimiz' %></td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 rounded text-[10px] font-bold uppercase <%= ch.type === 'customer' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-purple-500/10 text-purple-400 border border-purple-500/20' %>">
+                                <%= ch.type === 'customer' ? 'Müşteri Çeki' : 'Kendi Çekimiz' %>
+                            </span>
+                        </td>
+                        <td class="p-4 text-slate-400"><%= ch.description || '-' %></td>
+                        <td class="p-4 text-right font-black text-slate-100"><%= ch.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                        <td class="p-4 text-center">
+                            <% if (ch.portfolio_status === 'portfolio') { %>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20">Portföyde</span>
+                            <% } else if (ch.portfolio_status === 'collected') { %>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase badge-success">Tahsil Edildi</span>
+                            <% } else if (ch.portfolio_status === 'endorsed') { %>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-slate-700 text-slate-300 border border-slate-600">Ciro Edildi</span>
+                            <% } else if (ch.portfolio_status === 'paid') { %>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">Ödendi</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-center">
+                            <% if (ch.portfolio_status === 'portfolio') { %>
+                                <% if (ch.type === 'customer') { %>
+                                    <button onclick="updateStatus(<%= ch.id %>, 'collected')" class="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg transition" title="Tahsil Et">
+                                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                                    </button>
+                                <% } else { %>
+                                    <button onclick="updateStatus(<%= ch.id %>, 'paid')" class="text-indigo-400 hover:bg-indigo-500/10 p-2 rounded-lg transition" title="Ödendi İşaretle">
+                                        <i class="fa-solid fa-money-bill-wave"></i>
+                                    </button>
+                                <% } %>
+                            <% } else { %>
+                                <span class="text-slate-600 text-xs"><i class="fa-solid fa-lock"></i></span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Çek/Senet Modalı (Okunabilirlik Düzeltmeleri Uygulandı) -->
+<div id="chequeModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center transition-opacity">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="modalContent">
+        
+        <div class="bg-slate-900/50 px-6 py-4 border-b border-slate-700 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-white">Yeni Çek / Senet Ekle</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-rose-400 transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        
+        <form id="chequeForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">Tür</label>
+                <select id="type" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                    <option value="customer" class="bg-slate-900 text-slate-100">Müşteri Çeki (Alacak)</option>
+                    <option value="own" class="bg-slate-900 text-slate-100">Kendi Çekimiz (Borç)</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">Cari Hesap (Opsiyonel)</label>
+                <select id="cari_id" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                    <option value="" class="bg-slate-900 text-slate-100">-- Cari Seçilmedi --</option>
+                    <% cariler.forEach(cari => { %>
+                        <option value="<%= cari.id %>" class="bg-slate-900 text-slate-100"><%= cari.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Tutar (Zorunlu)</label>
+                    <input type="number" id="amount" step="0.01" min="0.01" required placeholder="0.00" 
+                        class="w-full bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-400 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Vade Tarihi (Zorunlu)</label>
+                    <input type="date" id="due_date" required 
+                        class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all [color-scheme:dark]">
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">Açıklama</label>
+                <input type="text" id="description" placeholder="Örn: 123456 no'lu çek" 
+                    class="w-full bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-400 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+            </div>
+            
+            <div class="pt-4 flex justify-end gap-3 border-t border-slate-700">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-lg transition">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-md shadow-indigo-900/50 transition">Portföye Ekle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById('chequeModal');
+    const modalContent = document.getElementById('modalContent');
+
+    function openModal() {
+        modal.classList.remove('hidden');
+        setTimeout(() => modalContent.classList.remove('scale-95'), 10);
+    }
+    function closeModal() {
+        modalContent.classList.add('scale-95');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            document.getElementById('chequeForm').reset();
+        }, 150);
+    }
+
+    document.getElementById('chequeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            type: document.getElementById('type').value,
+            cari_id: document.getElementById('cari_id').value || null,
+            amount: parseFloat(document.getElementById('amount').value),
+            due_date: document.getElementById('due_date').value,
+            description: document.getElementById('description').value
+        };
+
+        try {
+            const response = await fetch('/api/v1/cekler', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (error) { alert('Sunucuya bağlanılamadı!'); }
+    });
+
+    async function updateStatus(id, newStatus) {
+        let msg = newStatus === 'collected' ? 'Bu çeki tahsil etmek istediğinize emin misiniz? (Kasa bakiyesine eklenecek)' :
+                  newStatus === 'paid' ? 'Bu çeki ödendi olarak işaretlemek istediğinize emin misiniz? (Kasa bakiyesinden düşülecek)' :
+                  'Bu çeki ciro etmek istediğinize emin misiniz?';
+        
+        if (!confirm(msg)) return;
+
+        try {
+            const response = await fetch(`/api/v1/cekler/${id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+            const result = await response.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (error) { alert('Sunucuya bağlanılamadı!'); }
+    }
+</script>
+
+<%- include('partials/footer') %>

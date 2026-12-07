@@ -1,0 +1,219 @@
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-bullseye text-indigo-500 mr-2"></i> Bütçe ve Finansal Hedefler</h3>
+        <p class="text-sm text-slate-400 mt-1">Gider kategorileriniz için bütçe hedefleri belirleyin ve harcamalarınızı kontrol altında tutun.</p>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openModal()" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-plus"></i> Yeni Bütçe Hedefi
+        </button>
+    </div>
+</div>
+
+<!-- Bütçe Kartları (Progress Bars) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+    <% if (budgets.length === 0) { %>
+        <div class="col-span-full bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl p-8 text-center text-slate-400 rounded-xl shadow-sm border border-slate-800">
+            Henüz bütçe hedefi tanımlanmamış. "Yeni Bütçe Hedefi" butonu ile başlayın.
+        </div>
+    <% } %>
+    <% budgets.forEach(b => { 
+        const percentage = Math.min((b.actual_amount / b.target_amount) * 100, 100);
+        const isOverBudget = b.actual_amount > b.target_amount;
+        const devAbs = Math.abs(b.deviation).toFixed(1);
+    %>
+        <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 flex flex-col">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h4 class="text-lg font-bold text-slate-100"><%= b.category %></h4>
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wide bg-slate-100 px-2 py-1 rounded"><%= b.period === 'aylik' ? 'Aylık' : 'Yıllık' %></span>
+                </div>
+                <div class="w-10 h-10 rounded-full flex items-center justify-center text-lg <%= isOverBudget ? 'bg-red-50 text-red-500' : 'bg-emerald-50 text-emerald-500' %>">
+                    <i class="fa-solid <%= isOverBudget ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down' %>"></i>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mb-4">
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-slate-400 font-medium">Hedef: <%= b.target_amount.toLocaleString('tr-TR') %> ₺</span>
+                    <span class="font-bold <%= isOverBudget ? 'text-red-600' : 'text-emerald-600' %>"><%= percentage.toFixed(1) %>%</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3">
+                    <div class="h-3 rounded-full transition-all duration-500 <%= isOverBudget ? 'bg-red-500' : 'bg-emerald-500' %>" style="width: <%= percentage %>%"></div>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-4 border-t border-slate-100">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <p class="text-xs text-slate-400 mb-1">Gerçekleşen</p>
+                        <p class="text-lg font-bold <%= isOverBudget ? 'text-red-600' : 'text-slate-100' %>"><%= b.actual_amount.toLocaleString('tr-TR') %> ₺</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-400 mb-1">Sapma</p>
+                        <p class="text-sm font-bold <%= b.deviation > 0 ? 'text-red-500' : 'text-emerald-500' %>">
+                            <%= b.deviation > 0 ? '+' : '' %><%= b.deviation.toFixed(1) %>%
+                        </p>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-slate-400 text-center">
+                    <%= new Date(b.start_date).toLocaleDateString('tr-TR') %> - <%= new Date(b.end_date).toLocaleDateString('tr-TR') %>
+                </div>
+            </div>
+        </div>
+    <% }) %>
+</div>
+
+<!-- Tablo Görünümü -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-semibold text-slate-100">Bütçe Hedef vs. Gerçekleşen</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">Kategori</th>
+                    <th class="p-4 font-medium">Dönem</th>
+                    <th class="p-4 font-medium">Tarih Aralığı</th>
+                    <th class="p-4 font-medium text-right">Hedef Bütçe</th>
+                    <th class="p-4 font-medium text-right">Gerçekleşen</th>
+                    <th class="p-4 font-medium text-right">Durum / Sapma</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (budgets.length === 0) { %>
+                    <tr><td colspan="6" class="p-8 text-center text-slate-400">Henüz bütçe bulunmuyor.</td></tr>
+                <% } %>
+                <% budgets.forEach(b => { 
+                    const isOver = b.actual_amount > b.target_amount;
+                %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 font-bold"><%= b.category %></td>
+                        <td class="p-4"><span class="px-2 py-1 bg-slate-100 text-slate-300 rounded text-xs"><%= b.period === 'aylik' ? 'Aylık' : 'Yıllık' %></span></td>
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(b.start_date).toLocaleDateString('tr-TR') %> - <%= new Date(b.end_date).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 text-right font-medium"><%= b.target_amount.toLocaleString('tr-TR') %> ₺</td>
+                        <td class="p-4 text-right font-bold <%= isOver ? 'text-red-600' : 'text-emerald-600' %>"><%= b.actual_amount.toLocaleString('tr-TR') %> ₺</td>
+                        <td class="p-4 text-right">
+                            <% if (isOver) { %>
+                                <span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Aşım (+<%= b.deviation.toFixed(1) %>)</span>
+                            <% } else { %>
+                                <span class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-bold"><i class="fa-solid fa-check mr-1"></i> Uygun (<%= b.deviation.toFixed(1) %>)</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Bütçe Modalı -->
+<div id="budgetModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="modalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni Bütçe Hedefi Belirle</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="budgetForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Gider Kategorisi</label>
+                <select id="category" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Kira">Kira</option>
+                    <option value="Fatura">Fatura (Elektrik/Su/Doğalgaz)</option>
+                    <option value="Maaş">Personel Maaşı</option>
+                    <option value="Vergi">Vergi / SGK</option>
+                    <option value="Kırtasiye">Kırtasiye / Ofis</option>
+                    <option value="Diğer">Diğer</option>
+                </select>
+                <p class="text-xs text-slate-400 mt-1">Gerçekleşen tutarlar Giderler modülünden otomatik çekilir.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Dönem</label>
+                    <select id="period" class="w-full border rounded-lg px-3 py-2 outline-none">
+                        <option value="aylik">Aylık</option>
+                        <option value="yillik">Yıllık</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Hedef Tutar (₺)</label>
+                    <input type="number" id="target_amount" step="0.01" min="1" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Başlangıç Tarihi</label>
+                    <input type="date" id="start_date" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Bitiş Tarihi</label>
+                    <input type="date" id="end_date" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Hedefi Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById('budgetModal');
+    const modalContent = document.getElementById('modalContent');
+
+    function openModal() {
+        modal.classList.remove('hidden');
+        setTimeout(() => modalContent.classList.remove('scale-95'), 10);
+        
+        // Varsayılan tarihleri ayarla (Bu ay başı ve sonu)
+        const today = new Date();
+        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        
+        document.getElementById('start_date').valueAsDate = firstDay;
+        document.getElementById('end_date').valueAsDate = lastDay;
+    }
+
+    function closeModal() {
+        modalContent.classList.add('scale-95');
+        setTimeout(() => { 
+            modal.classList.add('hidden'); 
+            document.getElementById('budgetForm').reset(); 
+        }, 150);
+    }
+
+    document.getElementById('budgetForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            category: document.getElementById('category').value,
+            period: document.getElementById('period').value,
+            target_amount: parseFloat(document.getElementById('target_amount').value),
+            start_date: document.getElementById('start_date').value,
+            end_date: document.getElementById('end_date').value
+        };
+
+        try {
+            const res = await fetch('/api/v1/butce-yonetimi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            
+            if (result.success) {
+                window.location.reload();
+            } else {
+                alert('Hata: ' + result.message);
+            }
+        } catch (err) { 
+            alert('Sunucuya bağlanılamadı!'); 
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

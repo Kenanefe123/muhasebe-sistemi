@@ -1,0 +1,143 @@
+<%# Dosya yolu: src/views/caris.ejs %>
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-white font-bold text-2xl"><i class="fa-solid fa-users text-indigo-400 mr-2"></i> Cari Yönetimi</h3>
+        <p class="text-slate-300 text-sm mt-1">Müşteri ve tedarikçi hesaplarınızı buradan yönetin.</p>
+    </div>
+    <div class="flex items-center gap-3 w-full md:w-auto">
+        <div class="relative w-full md:w-64">
+            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="searchCari" placeholder="Cari ara..." class="text-sm" style="padding-left:2.25rem">
+        </div>
+        <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center gap-2 whitespace-nowrap shadow-md shadow-indigo-900/50">
+            <i class="fa-solid fa-plus"></i> Yeni Cari
+        </button>
+    </div>
+</div>
+
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <th class="p-4 font-bold">ID</th>
+                    <th class="p-4 font-bold">Ünvan</th>
+                    <th class="p-4 font-bold">Tip</th>
+                    <th class="p-4 font-bold">Telefon</th>
+                    <th class="p-4 font-bold">Vergi Dairesi / No</th>
+                    <th class="p-4 font-bold text-right">Bakiye</th>
+                    <th class="p-4 font-bold text-center">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                <% if (cariler.length === 0) { %>
+                    <tr><td colspan="7" class="p-8 text-center text-slate-400">Henüz kayıtlı cari bulunmuyor.</td></tr>
+                <% } %>
+                <% cariler.forEach(cari => { %>
+                    <tr class="cari-row hover:bg-slate-800/50 transition-colors">
+                        <td class="p-4 font-mono text-slate-400">#<%= cari.id %></td>
+                        <td class="p-4 font-semibold text-slate-200">
+                            <a href="/cariler/<%= cari.id %>" class="hover:text-indigo-400 transition"><%= cari.name %></a>
+                        </td>
+                        <td class="p-4">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider <%= cari.type === 'customer' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-orange-500/10 text-orange-400 border border-orange-500/20' %>">
+                                <%= cari.type === 'customer' ? 'Müşteri' : 'Tedarikçi' %>
+                            </span>
+                        </td>
+                        <td class="p-4 text-slate-400"><%= cari.phone || '-' %></td>
+                        <td class="p-4 text-slate-400"><%= cari.tax_office || '-' %> / <%= cari.tax_number || '-' %></td>
+                        <td class="p-4 text-right font-black <%= cari.balance >= 0 ? 'text-emerald-400' : 'text-rose-400' %>">
+                            <%= (cari.balance || 0).toLocaleString('tr-TR') %> ₺
+                        </td>
+                        <td class="p-4">
+                            <div class="flex justify-center gap-2">
+                                <a href="/cariler/<%= cari.id %>" class="text-blue-400 hover:bg-blue-500/10 p-2 rounded-lg transition" title="Ekstre"><i class="fa-solid fa-file-invoice"></i></a>
+                                <button onclick="silCari(<%= cari.id %>)" class="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg transition" title="Sil"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Cari Modalı -->
+<div id="cariModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeModal()">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-white"><i class="fa-solid fa-user-plus text-indigo-400 mr-2"></i> Yeni Cari</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-rose-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="cariForm" class="p-6 space-y-4">
+            <label class="block text-sm text-slate-300">Ünvan / Ad Soyad *
+                <input type="text" id="name" required class="mt-1">
+            </label>
+            <div class="grid grid-cols-2 gap-4">
+                <label class="block text-sm text-slate-300">Tip
+                    <select id="type" class="mt-1">
+                        <option value="customer">Müşteri</option>
+                        <option value="supplier">Tedarikçi</option>
+                    </select>
+                </label>
+                <label class="block text-sm text-slate-300">Telefon <input type="text" id="phone" class="mt-1"></label>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <label class="block text-sm text-slate-300">Vergi Dairesi <input type="text" id="tax_office" class="mt-1"></label>
+                <label class="block text-sm text-slate-300">Vergi / TC No <input type="text" id="tax_number" class="mt-1"></label>
+            </div>
+            <label class="block text-sm text-slate-300">E-Posta <input type="email" id="email" class="mt-1"></label>
+            <label class="block text-sm text-slate-300">Adres <textarea id="address" rows="2" class="mt-1"></textarea></label>
+            <div class="pt-4 flex justify-end gap-3 border-t border-slate-800">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const $ = (id) => document.getElementById(id);
+    const fields = ['name', 'type', 'phone', 'tax_office', 'tax_number', 'email', 'address'];
+
+    async function api(url, method, body) {
+        try {
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: body && JSON.stringify(body)
+            });
+            const result = await res.json();
+            if (result.success) return location.reload();
+            alert('Hata: ' + result.message);
+        } catch (err) {
+            alert('Sunucuya bağlanılamadı!');
+        }
+    }
+
+    function openModal() {
+        $('cariForm').reset();
+        $('cariModal').classList.remove('hidden');
+        $('name').focus();
+    }
+    const closeModal = () => $('cariModal').classList.add('hidden');
+
+    $('cariForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        api('/api/v1/cariler', 'POST', Object.fromEntries(fields.map((f) => [f, $(f).value])));
+    });
+
+    const silCari = (id) => confirm('Bu cari silinsin mi?') && api(`/api/v1/cariler/${id}`, 'DELETE');
+
+    $('searchCari').addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLocaleLowerCase('tr-TR');
+        document.querySelectorAll('.cari-row').forEach((row) => {
+            row.classList.toggle('hidden', !row.textContent.toLocaleLowerCase('tr-TR').includes(q));
+        });
+    });
+</script>
+
+<%- include('partials/footer') %>

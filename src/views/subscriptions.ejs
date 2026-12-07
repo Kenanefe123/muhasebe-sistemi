@@ -1,0 +1,247 @@
+<%- include('partials/header') %>
+
+<!-- Özet Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div class="bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl shadow-lg p-6 text-white relative overflow-hidden">
+        <i class="fa-solid fa-users-viewfinder absolute -right-4 -bottom-4 text-6xl opacity-20"></i>
+        <p class="text-indigo-100 font-medium mb-1">Aktif Abone Firma</p>
+        <h3 class="text-3xl font-bold"><%= activeCount %> Adet</h3>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-slate-400 mb-1">Tahmini Aylık Gelir (MRR)</p>
+            <h3 class="text-2xl font-bold text-emerald-600"><%= totalMrr.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</h3>
+        </div>
+        <div class="w-12 h-12 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center text-xl">
+            <i class="fa-solid fa-sack-dollar"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Aksiyon Butonları -->
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-tags text-indigo-500 mr-2"></i> Abonelik Paketleri</h3>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openTenantModal()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-handshake"></i> Yeni Firma Abone Et
+        </button>
+        <button onclick="openPlanModal()" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-plus"></i> Yeni Paket Oluştur
+        </button>
+    </div>
+</div>
+
+<!-- Fiyatlandırma Kartları (Plans) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+    <% plans.forEach((plan, index) => { %>
+        <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-2xl shadow-sm border <%= index === 1 ? 'border-indigo-500 relative transform scale-105' : 'border-slate-800' %> p-8 flex flex-col hover:shadow-md transition">
+            <% if (index === 1) { %>
+                <span class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-indigo-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">En Popüler</span>
+            <% } %>
+            <h4 class="text-xl font-bold text-slate-100 mb-2"><%= plan.name %></h4>
+            <div class="flex items-end gap-1 mb-6">
+                <span class="text-4xl font-black text-white font-bold text-2xl"><%= plan.price.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) %> ₺</span>
+                <span class="text-sm text-slate-400 font-medium mb-1">/ <%= plan.duration_months %> Ay</span>
+            </div>
+            <ul class="space-y-3 mb-8 flex-1 text-sm text-slate-300">
+                <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> <%= plan.max_users === 999 ? 'Sınırsız' : plan.max_users %> Kullanıcı</li>
+                <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> <%= plan.max_storage_gb %> GB Depolama</li>
+                <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Tüm Muhasebe Modülleri</li>
+                <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> 7/24 Teknik Destek</li>
+            </ul>
+        </div>
+    <% }) %>
+</div>
+
+<!-- Aktif Abonelikler Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-list-check mr-2 text-indigo-500"></i> Firma Abonelik Kayıtları</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">Firma Adı</th>
+                    <th class="p-4 font-medium">Paket</th>
+                    <th class="p-4 font-medium">Başlangıç</th>
+                    <th class="p-4 font-medium">Bitiş</th>
+                    <th class="p-4 font-medium text-center">Durum</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (subscriptions.length === 0) { %>
+                    <tr><td colspan="5" class="p-8 text-center text-slate-400">Henüz abonelik kaydı bulunmuyor.</td></tr>
+                <% } %>
+                <% subscriptions.forEach(sub => { 
+                    const isExpired = new Date(sub.end_date) < new Date();
+                %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 font-medium"><%= sub.company_name %></td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 rounded text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                <%= sub.plan_name %>
+                            </span>
+                        </td>
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(sub.start_date).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 text-sm font-medium <%= isExpired ? 'text-red-600' : 'text-slate-300' %>"><%= new Date(sub.end_date).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 text-center">
+                            <% if (sub.status === 'active') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Aktif</span>
+                            <% } else if (sub.status === 'expired') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Süresi Doldu</span>
+                            <% } else { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-300">İptal Edildi</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Paket Modalı -->
+<div id="planModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="planModalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni Abonelik Paketi</h3>
+            <button onclick="closePlanModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="planForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Paket Adı (Zorunlu)</label>
+                <input type="text" id="plan_name" required placeholder="Örn: Kurumsal Plus" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Fiyat (₺) (Zorunlu)</label>
+                    <input type="number" id="plan_price" step="0.01" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Süre (Ay) (Zorunlu)</label>
+                    <input type="number" id="plan_duration" value="1" min="1" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Maks. Kullanıcı</label>
+                    <input type="number" id="plan_users" value="5" class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Depolama (GB)</label>
+                    <input type="number" id="plan_storage" value="10" class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closePlanModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Paketi Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Yeni Abone (Firma) Modalı -->
+<div id="tenantModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="tenantModalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni Firma Aboneliği</h3>
+            <button onclick="closeTenantModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="tenantForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Firma Adı (Zorunlu)</label>
+                <input type="text" id="company_name" required placeholder="Örn: XYZ Yazılım Ltd." class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Abone Olunacak Paket</label>
+                <select id="plan_id" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                    <option value="">-- Paket Seçin --</option>
+                    <% plans.forEach(p => { %>
+                        <option value="<%= p.id %>"><%= p.name %> (<%= p.price %> ₺ / <%= p.duration_months %> Ay)</option>
+                    <% }) %>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Başlangıç Tarihi</label>
+                <input type="date" id="start_date" required class="w-full border rounded-lg px-3 py-2 outline-none">
+                <p class="text-xs text-slate-400 mt-1">Bitiş tarihi, seçilen paketin süresine göre otomatik hesaplanır.</p>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeTenantModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Aboneliği Başlat</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // --- Plan Modal İşlemleri ---
+    const planModal = document.getElementById('planModal');
+    const planModalContent = document.getElementById('planModalContent');
+
+    function openPlanModal() {
+        planModal.classList.remove('hidden');
+        setTimeout(() => planModalContent.classList.remove('scale-95'), 10);
+    }
+    function closePlanModal() {
+        planModalContent.classList.add('scale-95');
+        setTimeout(() => { planModal.classList.add('hidden'); document.getElementById('planForm').reset(); }, 150);
+    }
+
+    document.getElementById('planForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            name: document.getElementById('plan_name').value,
+            price: parseFloat(document.getElementById('plan_price').value),
+            duration_months: parseInt(document.getElementById('plan_duration').value),
+            max_users: parseInt(document.getElementById('plan_users').value) || 1,
+            max_storage_gb: parseInt(document.getElementById('plan_storage').value) || 1
+        };
+        try {
+            const res = await fetch('/api/v1/abonelikler/plans', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    });
+
+    // --- Tenant (Abone) Modal İşlemleri ---
+    const tenantModal = document.getElementById('tenantModal');
+    const tenantModalContent = document.getElementById('tenantModalContent');
+
+    function openTenantModal() {
+        tenantModal.classList.remove('hidden');
+        setTimeout(() => tenantModalContent.classList.remove('scale-95'), 10);
+        document.getElementById('start_date').valueAsDate = new Date();
+    }
+    function closeTenantModal() {
+        tenantModalContent.classList.add('scale-95');
+        setTimeout(() => { tenantModal.classList.add('hidden'); document.getElementById('tenantForm').reset(); }, 150);
+    }
+
+    document.getElementById('tenantForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            company_name: document.getElementById('company_name').value,
+            plan_id: document.getElementById('plan_id').value,
+            start_date: document.getElementById('start_date').value
+        };
+        try {
+            const res = await fetch('/api/v1/abonelikler/tenants', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    });
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,184 @@
+<!-- src/views/sistem-yonetimi.ejs -->
+<%- include('partials/header') %>
+
+<!-- Sayfa Başlığı -->
+<div class="mb-8">
+    <h3 class="text-white font-bold text-2xl flex items-center gap-3">
+        <i class="fa-solid fa-server text-indigo-400"></i> Sistem Yönetimi
+    </h3>
+    <p class="text-slate-400 text-sm mt-1">Veritabanı yedeklerini yönetin, sistem loglarını ve bildirimleri takip edin.</p>
+</div>
+
+<!-- Ana Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- Sol Kolon (2/3) -->
+    <div class="lg:col-span-2 space-y-6">
+        
+        <!-- Veritabanı Yedekleme -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-5 border-b border-slate-800 bg-slate-800/30 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-database text-indigo-400"></i> Veritabanı Yedekleme
+                    </h3>
+                    <p class="text-slate-400 text-sm mt-1">Sistemin mevcut durumunu güvence altına alın.</p>
+                </div>
+                <button onclick="takeBackup()" id="backupBtn" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition shadow-md shadow-indigo-900/50 flex items-center justify-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Şimdi Yedek Al
+                </button>
+            </div>
+            
+            <!-- Mevcut Yedekler -->
+            <div class="p-5">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Mevcut Yedekler (Son 5)</h4>
+                <div class="space-y-2">
+                    <% if (!backups || backups.length === 0) { %>
+                        <div class="text-slate-500 text-sm text-center py-6 bg-slate-800/30 rounded-lg border border-dashed border-slate-700">
+                            <i class="fa-solid fa-inbox text-2xl mb-2 opacity-50 block"></i>
+                            Henüz alınmış bir yedek bulunmuyor.
+                        </div>
+                    <% } else { %>
+                        <% backups.slice(0, 5).forEach(backup => { %>
+                            <div class="flex justify-between items-center p-3 bg-slate-800/40 border border-slate-700 rounded-lg hover:bg-slate-800/70 transition">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+                                        <i class="fa-solid fa-file-shield"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-semibold text-slate-200 truncate"><%= backup.name %></p>
+                                        <p class="text-xs text-slate-500"><%= new Date(backup.date).toLocaleString('tr-TR') %></p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-mono bg-slate-900 text-slate-400 px-2 py-1 rounded border border-slate-700 flex-shrink-0 ml-2"><%= backup.size %></span>
+                            </div>
+                        <% }) %>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sistem İşlem Logları -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-5 border-b border-slate-800 bg-slate-800/30 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-indigo-400"></i> Sistem İşlem Logları
+                </h3>
+                <span class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full border border-slate-700">
+                    <i class="fa-solid fa-list mr-1"></i> Son <%= logs ? logs.length : 0 %>
+                </span>
+            </div>
+            <div class="overflow-x-auto max-h-[450px] overflow-y-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="sticky top-0 bg-slate-900 z-10">
+                        <tr class="text-slate-500 text-xs uppercase tracking-wider border-b border-slate-800">
+                            <th class="p-3 font-bold">Tarih</th>
+                            <th class="p-3 font-bold">İşlem</th>
+                            <th class="p-3 font-bold">Detay</th>
+                            <th class="p-3 font-bold">IP</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                        <% if (!logs || logs.length === 0) { %>
+                            <tr><td colspan="4" class="p-8 text-center text-slate-500">Kayıtlı log bulunmuyor.</td></tr>
+                        <% } %>
+                        <% logs.forEach(log => { %>
+                            <tr class="hover:bg-slate-800/50 transition-colors">
+                                <td class="p-3 text-slate-500 whitespace-nowrap text-xs"><%= new Date(log.created_at).toLocaleString('tr-TR') %></td>
+                                <td class="p-3 font-semibold text-indigo-400 text-xs"><%= log.action_type %></td>
+                                <td class="p-3 text-slate-300 text-xs"><%= log.description %></td>
+                                <td class="p-3 font-mono text-xs text-slate-500"><%= log.ip_address %></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ Kolon (1/3): Bildirimler -->
+    <div class="lg:col-span-1">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col h-full max-h-[700px] lg:sticky lg:top-24">
+            <div class="p-5 border-b border-slate-800 bg-slate-800/30 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-bell text-amber-400"></i> Bildirimler
+                </h3>
+                <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-bold px-2 py-1 rounded-full">
+                    <%= (notifications || []).filter(n => !n.is_read).length %> Yeni
+                </span>
+            </div>
+            <div class="p-3 space-y-2 overflow-y-auto flex-1">
+                <% if (!notifications || notifications.length === 0) { %>
+                    <div class="text-slate-500 text-sm text-center py-8">
+                        <i class="fa-solid fa-bell-slash text-3xl mb-2 opacity-30 block"></i>
+                        Bildirim bulunmuyor.
+                    </div>
+                <% } %>
+                <% notifications.forEach(notif => { %>
+                    <div class="p-3 rounded-lg border relative group transition <%= notif.is_read ? 'bg-slate-800/30 border-slate-800 opacity-60' : 'bg-slate-800 border-slate-700 shadow-sm' %>">
+                        <div class="flex items-start gap-3">
+                            <div class="mt-0.5 flex-shrink-0">
+                                <% if (notif.type === 'success') { %>
+                                    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                                <% } else if (notif.type === 'warning') { %>
+                                    <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
+                                <% } else { %>
+                                    <i class="fa-solid fa-circle-info text-blue-400"></i>
+                                <% } %>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="text-sm font-bold text-slate-100"><%= notif.title %></h4>
+                                <p class="text-xs text-slate-400 mt-1"><%= notif.message %></p>
+                                <p class="text-[10px] text-slate-500 mt-2"><i class="fa-regular fa-clock mr-1"></i><%= new Date(notif.created_at).toLocaleString('tr-TR') %></p>
+                            </div>
+                        </div>
+                        <% if (!notif.is_read) { %>
+                            <button onclick="markRead(<%= notif.id %>)" class="absolute top-2 right-2 text-slate-500 hover:text-emerald-400 opacity-0 group-hover:opacity-100 transition p-1" title="Okundu İşaretle">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </button>
+                        <% } %>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function takeBackup() {
+        const btn = document.getElementById('backupBtn');
+        const originalText = btn.innerHTML;
+        
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Yedekleniyor...';
+        btn.disabled = true;
+
+        try {
+            const res = await fetch('/api/v1/sistem-yonetimi/backup', { method: 'POST' });
+            const result = await res.json();
+            
+            if (result.success) {
+                alert(result.message);
+                window.location.reload();
+            } else {
+                alert('Hata: ' + result.message);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        } catch (err) { 
+            alert('Sunucuya bağlanılamadı!'); 
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+
+    async function markRead(id) {
+        try {
+            const res = await fetch(`/api/v1/sistem-yonetimi/notifications/${id}/read`, { method: 'PUT' });
+            const result = await res.json();
+            if (result.success) window.location.reload();
+            else alert('Hata oluştu.');
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    }
+</script>
+
+<%- include('partials/footer') %>

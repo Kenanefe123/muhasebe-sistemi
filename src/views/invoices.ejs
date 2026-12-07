@@ -1,0 +1,230 @@
+<%# Dosya yolu: src/views/invoices.ejs %>
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-white font-bold text-2xl"><i class="fa-solid fa-file-invoice-dollar text-indigo-400 mr-2"></i> Fatura Yönetimi</h3>
+        <p class="text-slate-300 text-sm mt-1">Kestiğiniz satış ve alış faturalarını buradan yönetin.</p>
+    </div>
+    <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-md shadow-indigo-900/50">
+        <i class="fa-solid fa-plus"></i> Yeni Fatura Kes
+    </button>
+</div>
+
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <th class="p-4 font-bold">Fatura No</th>
+                    <th class="p-4 font-bold">Cari Adı</th>
+                    <th class="p-4 font-bold text-center">Tip</th>
+                    <th class="p-4 font-bold">Tarih</th>
+                    <th class="p-4 font-bold text-right">Tutar</th>
+                    <th class="p-4 font-bold text-center">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                <% if (faturalar.length === 0) { %>
+                    <tr><td colspan="6" class="p-8 text-center text-slate-400">Henüz fatura kesilmemiş.</td></tr>
+                <% } %>
+                <% faturalar.forEach(fatura => { %>
+                    <tr class="hover:bg-slate-800/50 transition-colors">
+                        <td class="p-4 font-mono font-medium">
+                            <a href="/faturalar/<%= fatura.id %>" class="text-indigo-400 hover:text-indigo-300 transition flex items-center gap-2">
+                                <%= fatura.invoice_number %> <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                            </a>
+                        </td>
+                        <td class="p-4 font-semibold text-slate-200"><%= fatura.cari_name %></td>
+                        <td class="p-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider <%= fatura.type === 'sale' ? 'badge-success' : 'badge-danger' %>">
+                                <%= fatura.type === 'sale' ? 'Satış' : 'Alış' %>
+                            </span>
+                        </td>
+                        <td class="p-4 text-slate-400"><%= new Date(fatura.issue_date).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 text-right font-black text-slate-100"><%= fatura.total_amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                        <td class="p-4">
+                            <div class="flex justify-center gap-2">
+                                <a href="/faturalar/<%= fatura.id %>" target="_blank" class="text-blue-400 hover:bg-blue-500/10 p-2 rounded-lg transition" title="Görüntüle"><i class="fa-solid fa-eye"></i></a>
+                                <button onclick="silFatura(<%= fatura.id %>)" class="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg transition" title="İptal Et"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Fatura Modalı -->
+<div id="invoiceModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-start justify-center overflow-y-auto p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl w-full max-w-4xl my-8 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-xl font-bold text-white"><i class="fa-solid fa-file-invoice-dollar text-indigo-400 mr-2"></i> Yeni Fatura Kes</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-rose-400"><i class="fa-solid fa-xmark text-2xl"></i></button>
+        </div>
+
+        <form id="invoiceForm" class="p-6 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-800/40 p-4 rounded-xl border border-slate-700">
+                <label class="block text-sm text-slate-300">Fatura Tipi
+                    <select id="type" class="mt-1">
+                        <option value="sale">Satış Faturası</option>
+                        <option value="purchase">Alış Faturası</option>
+                    </select>
+                </label>
+                <label class="block text-sm text-slate-300">Cari
+                    <select id="cari_id" required class="mt-1">
+                        <option value="">-- Cari Seçin --</option>
+                        <% cariler.forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+                    </select>
+                </label>
+                <label class="block text-sm text-slate-300">Fatura No
+                    <input type="text" id="invoice_number" required class="mt-1">
+                </label>
+                <label class="block text-sm text-slate-300">Tarih
+                    <input type="date" id="issue_date" required class="mt-1">
+                </label>
+            </div>
+
+            <div>
+                <div class="flex justify-between items-end mb-2">
+                    <h4 class="text-lg font-bold text-white">Fatura Kalemleri</h4>
+                    <button type="button" onclick="addRow()" class="text-sm bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                        <i class="fa-solid fa-plus text-xs"></i> Satır Ekle
+                    </button>
+                </div>
+                <div class="border border-slate-700 rounded-xl overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-800/80 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                            <tr>
+                                <th class="p-3 w-2/5 font-bold">Ürün / Hizmet</th>
+                                <th class="p-3 w-1/6 text-center font-bold">Miktar</th>
+                                <th class="p-3 w-1/5 text-right font-bold">Birim Fiyat</th>
+                                <th class="p-3 w-1/5 text-right font-bold">Tutar</th>
+                                <th class="p-3 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="items" class="divide-y divide-slate-700/50"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row justify-between items-center pt-4 border-t border-slate-800 gap-4">
+                <div class="text-xl font-bold text-white">Genel Toplam: <span id="grandTotal" class="text-emerald-400">0,00 ₺</span></div>
+                <div class="flex gap-3 w-full md:w-auto">
+                    <button type="button" onclick="closeModal()" class="flex-1 md:flex-none px-6 py-2.5 text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium">İptal</button>
+                    <button type="submit" class="flex-1 md:flex-none px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium">Faturayı Kaydet</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Kalem satırı şablonu (ürün seçenekleri sunucuda, güvenli şekilde üretilir) -->
+<template id="rowTpl">
+    <tr class="item-row">
+        <td class="p-2">
+            <select class="item-stock" required>
+                <option value="">Ürün seçin</option>
+                <% stoklar.forEach(s => { %>
+                    <option value="<%= s.id %>" data-sale="<%= s.sale_price %>" data-purchase="<%= s.purchase_price %>"><%= s.name %> (Stok: <%= s.stock_quantity %>)</option>
+                <% }) %>
+            </select>
+        </td>
+        <td class="p-2"><input type="number" class="item-qty text-center" value="1" min="0.01" step="0.01" required></td>
+        <td class="p-2"><input type="number" class="item-price text-right" value="0" min="0" step="0.01" required></td>
+        <td class="p-2 text-right font-bold text-slate-200 whitespace-nowrap item-total">0,00 ₺</td>
+        <td class="p-2 text-center">
+            <button type="button" class="remove-row text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg transition"><i class="fa-solid fa-trash-can"></i></button>
+        </td>
+    </tr>
+</template>
+
+<script>
+    const $ = (id) => document.getElementById(id);
+    const nextNo = <%= Math.max(0, ...faturalar.map(f => f.id)) + 1 %>;
+    const tl = (n) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+
+    async function api(url, method, body) {
+        try {
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: body && JSON.stringify(body)
+            });
+            const result = await res.json();
+            if (result.success) return location.reload();
+            alert('Hata: ' + result.message);
+        } catch (err) {
+            alert('Sunucuya bağlanılamadı!');
+        }
+    }
+
+    function openModal() {
+        $('invoiceForm').reset();
+        $('items').innerHTML = '';
+        $('issue_date').valueAsDate = new Date();
+        $('invoice_number').value = `FTR-${new Date().getFullYear()}-${String(nextNo).padStart(3, '0')}`;
+        addRow();
+        $('invoiceModal').classList.remove('hidden');
+    }
+    const closeModal = () => $('invoiceModal').classList.add('hidden');
+
+    const addRow = () => {
+        $('items').appendChild($('rowTpl').content.cloneNode(true));
+        recalc();
+    };
+
+    // Satışta satış fiyatı, alışta alış fiyatı gelir
+    function setPrice(row) {
+        const opt = row.querySelector('.item-stock').selectedOptions[0];
+        row.querySelector('.item-price').value = (($('type').value === 'sale' ? opt.dataset.sale : opt.dataset.purchase) || 0);
+    }
+
+    function recalc() {
+        let sum = 0;
+        document.querySelectorAll('.item-row').forEach((row) => {
+            const total = (parseFloat(row.querySelector('.item-qty').value) || 0) * (parseFloat(row.querySelector('.item-price').value) || 0);
+            row.querySelector('.item-total').textContent = tl(total);
+            sum += total;
+        });
+        $('grandTotal').textContent = tl(sum);
+    }
+
+    $('items').addEventListener('input', recalc);
+    $('items').addEventListener('change', (e) => {
+        if (e.target.matches('.item-stock')) setPrice(e.target.closest('tr'));
+        recalc();
+    });
+    $('items').addEventListener('click', (e) => {
+        if (e.target.closest('.remove-row')) { e.target.closest('tr').remove(); recalc(); }
+    });
+    $('type').addEventListener('change', () => {
+        document.querySelectorAll('.item-row').forEach(setPrice);
+        recalc();
+    });
+
+    $('invoiceForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const items = [...document.querySelectorAll('.item-row')].map((row) => ({
+            stock_id: Number(row.querySelector('.item-stock').value),
+            quantity: parseFloat(row.querySelector('.item-qty').value),
+            unit_price: parseFloat(row.querySelector('.item-price').value)
+        }));
+        if (!items.length || items.some((i) => !i.stock_id || !(i.quantity > 0) || !(i.unit_price >= 0))) {
+            return alert('Lütfen tüm satırlarda geçerli ürün, miktar ve fiyat girin.');
+        }
+        api('/api/v1/faturalar', 'POST', {
+            cari_id: Number($('cari_id').value),
+            type: $('type').value,
+            invoice_number: $('invoice_number').value.trim(),
+            issue_date: $('issue_date').value,
+            items
+        });
+    });
+
+    const silFatura = (id) =>
+        confirm('Fatura iptal edilsin mi? Stok ve cari bakiye geri alınır.') && api(`/api/v1/faturalar/${id}`, 'DELETE');
+</script>
+
+<%- include('partials/footer') %>

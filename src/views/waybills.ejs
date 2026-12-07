@@ -1,0 +1,274 @@
+<!-- src/views/waybills.ejs -->
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-white font-bold text-2xl"><i class="fa-solid fa-truck-fast text-indigo-400 mr-2"></i> İrsaliye Yönetimi</h3>
+        <p class="text-slate-300 text-sm mt-1">Sevk irsaliyelerinizi oluşturun ve takip edin.</p>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md shadow-indigo-900/50">
+            <i class="fa-solid fa-plus"></i> Yeni İrsaliye Oluştur
+        </button>
+    </div>
+</div>
+
+<!-- İrsaliye Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <th class="p-4 font-bold">İrsaliye No</th>
+                    <th class="p-4 font-bold">Cari Adı</th>
+                    <th class="p-4 font-bold text-center">Tip</th>
+                    <th class="p-4 font-bold">Tarih</th>
+                    <th class="p-4 font-bold text-center">Durum</th>
+                    <th class="p-4 font-bold text-right">Tutar</th>
+                    <th class="p-4 font-bold text-center">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300 text-sm">
+                <% if (waybills.length === 0) { %>
+                    <tr><td colspan="7" class="p-8 text-center text-slate-500">Henüz irsaliye oluşturulmamış.</td></tr>
+                <% } %>
+                <% waybills.forEach(wb => { %>
+                    <tr class="hover:bg-slate-800/50 transition-colors">
+                        <td class="p-4 font-mono font-medium">
+                            <a href="/irsaliyeler/<%= wb.id %>" class="text-indigo-400 hover:text-indigo-300 transition flex items-center gap-2">
+                                <%= wb.waybill_number %> <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                            </a>
+                        </td>
+                        <td class="p-4 font-semibold text-slate-200"><%= wb.cari_name %></td>
+                        <td class="p-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider <%= wb.type === 'sale' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-orange-500/10 text-orange-400 border border-orange-500/20' %>">
+                                <%= wb.type === 'sale' ? 'Satış (Sevk)' : 'Alış' %>
+                            </span>
+                        </td>
+                        <td class="p-4 text-slate-400"><%= new Date(wb.issue_date).toLocaleDateString('tr-TR') %></td>
+                        <td class="p-4 text-center">
+                            <% if (wb.status === 'draft') { %>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20">Yolda / Bekliyor</span>
+                            <% } else { %>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase badge-success">Faturalandı</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-right font-black text-slate-100"><%= wb.total_amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) %> ₺</td>
+                        <td class="p-4 text-center">
+                            <a href="/irsaliyeler/<%= wb.id %>" class="text-blue-400 hover:bg-blue-500/10 p-2 rounded-lg transition" title="İrsaliyeyi Görüntüle">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- YENİ İRSALİYE MODALI -->
+<div id="waybillModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden z-50 flex items-center justify-center overflow-y-auto">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-4xl my-8 overflow-hidden transform scale-95 transition-transform" id="modalContent">
+        
+        <div class="bg-slate-900/50 px-6 py-4 border-b border-slate-700 flex justify-between items-center sticky top-0 z-10">
+            <h3 class="text-xl font-bold text-white"><i class="fa-solid fa-truck-fast text-indigo-400 mr-2"></i> Yeni İrsaliye Oluştur</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-rose-400 transition"><i class="fa-solid fa-xmark text-2xl"></i></button>
+        </div>
+
+        <form id="waybillForm" class="p-6 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">İrsaliye Tipi</label>
+                    <select id="type" class="w-full bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        <option value="sale" class="bg-slate-800 text-slate-100">Satış İrsaliyesi (Sevk)</option>
+                        <option value="purchase" class="bg-slate-800 text-slate-100">Alış İrsaliyesi</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Cari Seçin</label>
+                    <select id="cari_id" required class="w-full bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        <option value="" class="bg-slate-800 text-slate-400">-- Müşteri / Tedarikçi Seçin --</option>
+                        <% cariler.forEach(cari => { %>
+                            <option value="<%= cari.id %>" class="bg-slate-800 text-slate-100"><%= cari.name %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">İrsaliye No</label>
+                    <input type="text" id="waybill_number" required placeholder="Örn: IRS-2024-001" class="w-full bg-slate-800 text-slate-100 placeholder-slate-400 border border-slate-700 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Tarih</label>
+                    <input type="date" id="issue_date" required class="w-full bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 transition [color-scheme:dark]">
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between items-end mb-2">
+                    <h4 class="text-lg font-bold text-white">İrsaliye Kalemleri</h4>
+                    <button type="button" onclick="addItemRow()" class="text-sm bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm">
+                        <i class="fa-solid fa-plus text-xs"></i> Satır Ekle
+                    </button>
+                </div>
+                
+                <div class="border border-slate-700 rounded-xl overflow-hidden bg-slate-900/30">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-800/80 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                            <tr>
+                                <th class="p-3 w-2/5 font-bold">Ürün / Hizmet</th>
+                                <th class="p-3 w-1/6 text-center font-bold">Miktar</th>
+                                <th class="p-3 w-1/5 text-right font-bold">Birim Fiyat</th>
+                                <th class="p-3 w-1/5 text-right font-bold">Tutar</th>
+                                <th class="p-3 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsContainer" class="divide-y divide-slate-700/50">
+                            <!-- Dinamik satırlar -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row justify-between items-center pt-4 border-t border-slate-700 gap-4">
+                <div class="text-xl font-bold text-white">
+                    Genel Toplam: <span id="grandTotal" class="text-emerald-400">0,00 ₺</span>
+                </div>
+                <div class="flex gap-3 w-full md:w-auto">
+                    <button type="button" onclick="closeModal()" class="flex-1 md:flex-none px-6 py-2.5 text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition shadow-sm">İptal</button>
+                    <button type="submit" class="flex-1 md:flex-none px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition shadow-md shadow-indigo-900/50">İrsaliyeyi Kaydet</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const stoklar = <%- json(stoklar) %>;
+    const modal = document.getElementById('waybillModal');
+    const modalContent = document.getElementById('modalContent');
+
+    function openModal() {
+        modal.classList.remove('hidden');
+        setTimeout(() => modalContent.classList.remove('scale-95'), 10);
+        document.getElementById('issue_date').valueAsDate = new Date();
+        if(document.querySelectorAll('.item-row').length === 0) {
+            addItemRow();
+        }
+    }
+
+    function closeModal() {
+        modalContent.classList.add('scale-95');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            document.getElementById('waybillForm').reset();
+            document.getElementById('itemsContainer').innerHTML = '';
+            calculateTotal();
+        }, 150);
+    }
+
+    function addItemRow() {
+        const container = document.getElementById('itemsContainer');
+        const row = document.createElement('tr');
+        row.className = "item-row hover:bg-slate-800/30 transition-colors";
+        
+        let options = `<option value="" class="bg-slate-800 text-slate-400">Ürün Seçin</option>`;
+        stoklar.forEach(s => {
+            options += `<option value="${s.id}" data-price="${s.sale_price}" class="bg-slate-800 text-slate-100">${s.name} (Stok: ${s.stock_quantity})</option>`;
+        });
+
+        row.innerHTML = `
+            <td class="p-2">
+                <select class="item-stock w-full bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 transition" onchange="handleStockChange(this)" required>
+                    ${options}
+                </select>
+            </td>
+            <td class="p-2">
+                <input type="number" class="item-qty w-full bg-slate-800 text-slate-100 placeholder-slate-400 border border-slate-700 rounded-lg px-3 py-2 text-center outline-none focus:ring-2 focus:ring-indigo-500 transition" value="1" min="0.01" step="0.01" oninput="calculateTotal()" required>
+            </td>
+            <td class="p-2">
+                <input type="number" class="item-price w-full bg-slate-800 text-slate-100 placeholder-slate-400 border border-slate-700 rounded-lg px-3 py-2 text-right outline-none focus:ring-2 focus:ring-indigo-500 transition" value="0" min="0" step="0.01" oninput="calculateTotal()" required>
+            </td>
+            <td class="p-2 text-right font-bold text-slate-200 item-total">0,00 ₺</td>
+            <td class="p-2 text-center">
+                <button type="button" onclick="this.closest('tr').remove(); calculateTotal()" class="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 p-2 rounded-lg transition">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </td>
+        `;
+        container.appendChild(row);
+    }
+
+    function handleStockChange(selectElement) {
+        const price = selectElement.options[selectElement.selectedIndex].getAttribute('data-price');
+        const row = selectElement.closest('tr');
+        if (price) {
+            row.querySelector('.item-price').value = price;
+        } else {
+            row.querySelector('.item-price').value = 0;
+        }
+        calculateTotal();
+    }
+
+    function calculateTotal() {
+        let grandTotal = 0;
+        document.querySelectorAll('.item-row').forEach(row => {
+            const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+            const price = parseFloat(row.querySelector('.item-price').value) || 0;
+            const rowTotal = qty * price;
+            
+            row.querySelector('.item-total').textContent = rowTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+            grandTotal += rowTotal;
+        });
+        document.getElementById('grandTotal').textContent = grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+    }
+
+    document.getElementById('waybillForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const items = [];
+        let hasError = false;
+
+        document.querySelectorAll('.item-row').forEach(row => {
+            const stock_id = row.querySelector('.item-stock').value;
+            const quantity = parseFloat(row.querySelector('.item-qty').value);
+            const unit_price = parseFloat(row.querySelector('.item-price').value);
+
+            if (!stock_id || quantity <= 0 || unit_price < 0) {
+                hasError = true;
+            } else {
+                items.push({ stock_id, quantity, unit_price });
+            }
+        });
+
+        if (hasError || items.length === 0) {
+            return alert('Lütfen tüm satırlarda geçerli bir ürün, miktar ve fiyat girdiğinizden emin olun.');
+        }
+
+        const data = {
+            cari_id: document.getElementById('cari_id').value,
+            type: document.getElementById('type').value,
+            waybill_number: document.getElementById('waybill_number').value,
+            issue_date: document.getElementById('issue_date').value,
+            items: items
+        };
+
+        try {
+            const response = await fetch('/api/v1/irsaliyeler', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+
+            if (result.success) {
+                window.location.reload(); 
+            } else {
+                alert('Hata: ' + result.message);
+            }
+        } catch (error) {
+            alert('Sunucuya bağlanılamadı!');
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

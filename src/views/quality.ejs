@@ -1,0 +1,180 @@
+<%- include('partials/header') %>
+
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div>
+        <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-clipboard-check text-indigo-500 mr-2"></i> Kalite Kontrol Kayıtları</h3>
+        <p class="text-sm text-slate-400 mt-1">Üretim partilerinin kalite testlerini ve denetim sonuçlarını takip edin.</p>
+    </div>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openModal()" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-plus"></i> Yeni Kalite Kontrol Ekle
+        </button>
+    </div>
+</div>
+
+<!-- İstatistik Kartları -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm p-6 border-l-4 border-slate-500 flex justify-between items-center">
+        <div>
+            <p class="text-sm font-medium text-slate-400">Toplam Test</p>
+            <h3 class="text-2xl font-bold text-slate-100"><%= stats.total %></h3>
+        </div>
+        <i class="fa-solid fa-flask text-slate-200 text-3xl"></i>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm p-6 border-l-4 border-emerald-500 flex justify-between items-center">
+        <div>
+            <p class="text-sm font-medium text-slate-400">Onaylanan</p>
+            <h3 class="text-2xl font-bold text-emerald-600"><%= stats.approved %></h3>
+        </div>
+        <i class="fa-solid fa-circle-check text-emerald-200 text-3xl"></i>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm p-6 border-l-4 border-red-500 flex justify-between items-center">
+        <div>
+            <p class="text-sm font-medium text-slate-400">Reddedilen</p>
+            <h3 class="text-2xl font-bold text-red-600"><%= stats.rejected %></h3>
+        </div>
+        <i class="fa-solid fa-circle-xmark text-red-200 text-3xl"></i>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm p-6 border-l-4 border-amber-500 flex justify-between items-center">
+        <div>
+            <p class="text-sm font-medium text-slate-400">Hata Oranı</p>
+            <h3 class="text-2xl font-bold text-amber-600">%<%= stats.rejectionRate %></h3>
+        </div>
+        <i class="fa-solid fa-triangle-exclamation text-amber-200 text-3xl"></i>
+    </div>
+</div>
+
+<!-- Tablo -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden">
+    <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+        <h3 class="text-lg font-semibold text-slate-100">Test Sonuçları</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">ID</th>
+                    <th class="p-4 font-medium">Ürün Adı</th>
+                    <th class="p-4 font-medium">Parti / Lot No</th>
+                    <th class="p-4 font-medium">Denetçi</th>
+                    <th class="p-4 font-medium text-center">Sonuç</th>
+                    <th class="p-4 font-medium">Notlar</th>
+                    <th class="p-4 font-medium">Tarih</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (checks.length === 0) { %>
+                    <tr><td colspan="7" class="p-8 text-center text-slate-400">Henüz kalite kontrol kaydı bulunmuyor.</td></tr>
+                <% } %>
+                <% checks.forEach(check => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 font-mono text-sm">#QC-<%= check.id %></td>
+                        <td class="p-4 font-medium"><%= check.product_name %></td>
+                        <td class="p-4 font-mono text-sm text-slate-400"><%= check.batch_number || '-' %></td>
+                        <td class="p-4"><%= check.inspector_name || '-' %></td>
+                        <td class="p-4 text-center">
+                            <% if (check.result === 'onaylandi') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check-circle mr-1"></i> Onaylandı</span>
+                            <% } else if (check.result === 'reddedildi') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200"><i class="fa-solid fa-xmark-circle mr-1"></i> Reddedildi</span>
+                            <% } else { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 border border-amber-200"><i class="fa-solid fa-circle-exclamation mr-1"></i> Şartlı Onay</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-sm text-slate-400 max-w-xs truncate" title="<%= check.notes %>"><%= check.notes || '-' %></td>
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(check.created_at).toLocaleString('tr-TR') %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Yeni Kalite Kontrol Modalı -->
+<div id="qualityModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="modalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni Kalite Kontrol Kaydı</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="qualityForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Ürün Adı (Zorunlu)</label>
+                <input type="text" id="product_name" required placeholder="Örn: Ahşap Sandalye" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Parti / Lot No</label>
+                    <input type="text" id="batch_number" placeholder="Örn: LOT-2024-001" class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Denetçi Adı</label>
+                    <input type="text" id="inspector_name" placeholder="Örn: Mehmet Demir" class="w-full border rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Test Sonucu</label>
+                <select id="result" class="w-full border rounded-lg px-3 py-2 outline-none">
+                    <option value="onaylandi">Onaylandı</option>
+                    <option value="sartli_onay">Şartlı Onay</option>
+                    <option value="reddedildi">Reddedildi</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Notlar / Açıklama</label>
+                <textarea id="notes" rows="3" placeholder="Test detayları, hata sebepleri..." class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById('qualityModal');
+    const modalContent = document.getElementById('modalContent');
+
+    function openModal() {
+        modal.classList.remove('hidden');
+        setTimeout(() => modalContent.classList.remove('scale-95'), 10);
+    }
+    function closeModal() {
+        modalContent.classList.add('scale-95');
+        setTimeout(() => { 
+            modal.classList.add('hidden'); 
+            document.getElementById('qualityForm').reset(); 
+        }, 150);
+    }
+
+    document.getElementById('qualityForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            product_name: document.getElementById('product_name').value,
+            batch_number: document.getElementById('batch_number').value,
+            inspector_name: document.getElementById('inspector_name').value,
+            result: document.getElementById('result').value,
+            notes: document.getElementById('notes').value
+        };
+
+        try {
+            const res = await fetch('/api/v1/kalite-kontrol', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            
+            if (result.success) {
+                window.location.reload();
+            } else {
+                alert('Hata: ' + result.message);
+            }
+        } catch (err) { 
+            alert('Sunucuya bağlanılamadı!'); 
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

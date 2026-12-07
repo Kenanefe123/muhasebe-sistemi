@@ -1,0 +1,170 @@
+<%# Dosya yolu: src/views/integrations.ejs %>
+<%- include('partials/header') %>
+<%- include('partials/demo-note', { text: "API anahtarları üretilir ve saklanır ancak isteklerde doğrulanmaz; webhook'lar kaydedilir ancak hiçbir olayda tetiklenmez." }) %>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+
+    <!-- Sol: API Anahtarları -->
+    <div class="lg:col-span-2 space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+                <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-key text-indigo-400 mr-2"></i> Yeni API Anahtarı Oluştur</h3>
+                <p class="text-sm text-slate-400 mt-1">Dış sistemlerinizin bu yazılıma güvenli erişimi için anahtar üretin.</p>
+            </div>
+            <form id="apiKeyForm" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label class="block text-sm font-medium text-slate-300">Uygulama / Anahtar Adı
+                        <input type="text" id="keyName" required placeholder="Örn: E-Ticaret Sitesi" class="mt-1">
+                    </label>
+                    <label class="block text-sm font-medium text-slate-300">Yetkiler
+                        <select id="keyPermissions" class="mt-1">
+                            <option value="read">Sadece Okuma (Read)</option>
+                            <option value="read,write">Okuma & Yazma (Read/Write)</option>
+                            <option value="all">Tam Yetki (All)</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Anahtar Üret
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+                <h3 class="text-lg font-semibold text-slate-100">Aktif API Anahtarları</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                            <th class="p-4 font-medium">Uygulama Adı</th>
+                            <th class="p-4 font-medium">API Anahtarı</th>
+                            <th class="p-4 font-medium">Yetki</th>
+                            <th class="p-4 font-medium text-center">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800 text-slate-200">
+                        <% if (keys.length === 0) { %>
+                            <tr><td colspan="4" class="p-8 text-center text-slate-400">Henüz API anahtarı oluşturulmamış.</td></tr>
+                        <% } %>
+                        <% keys.forEach(key => { %>
+                            <tr class="hover:bg-slate-800/30 transition">
+                                <td class="p-4 font-medium"><%= key.name %></td>
+                                <td class="p-4">
+                                    <div class="flex items-center gap-2">
+                                        <code class="font-mono text-xs text-emerald-300 bg-slate-950 border border-slate-700 px-2 py-1 rounded break-all select-all"><%= key.api_key %></code>
+                                        <button type="button" data-copy="<%= key.api_key %>" class="copy-btn text-slate-400 hover:text-indigo-400 p-1.5 rounded transition" title="Kopyala">
+                                            <i class="fa-regular fa-copy"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                                <td class="p-4"><span class="text-xs font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30 px-2 py-1 rounded"><%= key.permissions %></span></td>
+                                <td class="p-4 text-center">
+                                    <button onclick="deleteItem('keys', <%= key.id %>, 'Bu API anahtarını silmek istediğinize emin misiniz? Dış sistemlerin bağlantısı kesilecektir.')"
+                                            class="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg transition" title="Anahtarı Sil">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ: Webhooks -->
+    <div class="lg:col-span-1 space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-6 border-b border-slate-800 bg-slate-800/30">
+                <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-bolt text-indigo-400 mr-2"></i> Yeni Webhook</h3>
+                <p class="text-sm text-slate-400 mt-1">Sistemde bir olay gerçekleştiğinde belirttiğiniz URL'ye veri gönderilir.</p>
+            </div>
+            <form id="webhookForm" class="p-6 space-y-4">
+                <label class="block text-sm font-medium text-slate-300">Olay (Event)
+                    <select id="webhookEvent" required class="mt-1">
+                        <option value="invoice.created">Fatura Oluşturuldu (invoice.created)</option>
+                        <option value="order.received">Sipariş Alındı (order.received)</option>
+                        <option value="stock.low">Stok Azaldı (stock.low)</option>
+                        <option value="payment.received">Ödeme Alındı (payment.received)</option>
+                    </select>
+                </label>
+                <label class="block text-sm font-medium text-slate-300">Hedef URL
+                    <input type="url" id="webhookUrl" required placeholder="https://site.com/api/webhook" class="mt-1">
+                </label>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Webhook Ekle</button>
+            </form>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-4 border-b border-slate-800 bg-slate-800/30">
+                <h3 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Tanımlı Webhooklar</h3>
+            </div>
+            <div class="divide-y divide-slate-800 max-h-96 overflow-y-auto">
+                <% if (webhooks.length === 0) { %>
+                    <p class="p-6 text-center text-slate-400 text-sm">Kayıtlı webhook yok.</p>
+                <% } %>
+                <% webhooks.forEach(wh => { %>
+                    <div class="p-4 hover:bg-slate-800/30 transition">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 px-2 py-0.5 rounded"><%= wh.event_type %></span>
+                            <button onclick="deleteItem('webhooks', <%= wh.id %>, 'Bu webhook tanımını silmek istediğinize emin misiniz?')" class="text-rose-400 hover:bg-rose-500/10 p-1.5 rounded transition" title="Sil">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs font-mono text-slate-300 break-all"><%= wh.target_url %></p>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const $ = (id) => document.getElementById(id);
+
+    async function api(path, method, body) {
+        try {
+            const res = await fetch('/api/v1/api-yonetimi/' + path, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: body && JSON.stringify(body)
+            });
+            const result = await res.json();
+            if (result.success) return location.reload();
+            alert('Hata: ' + result.message);
+        } catch (err) {
+            alert('Sunucuya bağlanılamadı!');
+        }
+    }
+
+    $('apiKeyForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        api('keys', 'POST', { name: $('keyName').value, permissions: $('keyPermissions').value });
+    });
+
+    $('webhookForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        api('webhooks', 'POST', { event_type: $('webhookEvent').value, target_url: $('webhookUrl').value });
+    });
+
+    const deleteItem = (type, id, question) => confirm(question) && api(`${type}/${id}`, 'DELETE');
+
+    // Anahtarı panoya kopyala (başarısız olursa elle kopyalama penceresi aç)
+    document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.copy-btn');
+        if (!btn) return;
+        try {
+            await navigator.clipboard.writeText(btn.dataset.copy);
+            btn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i>';
+            setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 1500);
+        } catch (err) {
+            prompt('Anahtarı kopyalayın:', btn.dataset.copy);
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

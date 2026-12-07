@@ -1,0 +1,272 @@
+<%- include('partials/header') %>
+
+<!-- Aksiyon Butonları -->
+<div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <h3 class="text-lg font-semibold text-slate-100"><i class="fa-solid fa-industry text-indigo-500 mr-2"></i> Aktif İş Emirleri</h3>
+    <div class="flex gap-3 w-full md:w-auto">
+        <button onclick="openWorkOrderModal()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-play"></i> Yeni İş Emri Başlat
+        </button>
+        <button onclick="openRecipeModal()" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+            <i class="fa-solid fa-plus"></i> Yeni Reçete Tanımla
+        </button>
+    </div>
+</div>
+
+<!-- İş Emirleri Tablosu -->
+<div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 overflow-hidden mb-8">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-800/30 text-slate-400 text-sm border-b border-slate-800">
+                    <th class="p-4 font-medium">İş Emri ID</th>
+                    <th class="p-4 font-medium">Üretilecek Ürün</th>
+                    <th class="p-4 font-medium text-center">Hedef Miktar</th>
+                    <th class="p-4 font-medium text-center">Durum</th>
+                    <th class="p-4 font-medium">Oluşturulma Tarihi</th>
+                    <th class="p-4 font-medium text-center">İşlem</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+                <% if (workOrders.length === 0) { %>
+                    <tr><td colspan="6" class="p-8 text-center text-slate-400">Henüz iş emri oluşturulmamış.</td></tr>
+                <% } %>
+                <% workOrders.forEach(order => { %>
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="p-4 font-mono text-sm">#WO-<%= order.id %></td>
+                        <td class="p-4 font-medium"><%= order.product_name %></td>
+                        <td class="p-4 text-center font-bold"><%= order.target_quantity %></td>
+                        <td class="p-4 text-center">
+                            <% if (order.status === 'bekliyor') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700"><i class="fa-solid fa-clock mr-1"></i> Bekliyor</span>
+                            <% } else if (order.status === 'devam_ediyor') { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Devam Ediyor</span>
+                            <% } else { %>
+                                <span class="px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700"><i class="fa-solid fa-check-circle mr-1"></i> Tamamlandı</span>
+                            <% } %>
+                        </td>
+                        <td class="p-4 text-sm text-slate-400"><%= new Date(order.created_at).toLocaleString('tr-TR') %></td>
+                        <td class="p-4 text-center">
+                            <% if (order.status !== 'tamamlandi') { %>
+                                <button onclick="completeWorkOrder(<%= order.id %>)" class="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg text-xs font-bold transition" title="Tamamla ve Stoğa Ekle">
+                                    <i class="fa-solid fa-check-double mr-1"></i> Tamamla
+                                </button>
+                            <% } else { %>
+                                <span class="text-slate-400 text-xs"><i class="fa-solid fa-lock"></i> Kilitli</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Reçeteler (BOM) Listesi -->
+<h3 class="text-lg font-semibold text-slate-100 mb-4"><i class="fa-solid fa-list-check text-indigo-500 mr-2"></i> Tanımlı Reçeteler</h3>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <% if (recipes.length === 0) { %>
+        <div class="col-span-full bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl p-8 text-center text-slate-400 rounded-xl shadow-sm border border-slate-800">
+            Henüz reçete tanımlanmamış.
+        </div>
+    <% } %>
+    <% recipes.forEach(recipe => { %>
+        <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-sm border border-slate-800 p-6 flex flex-col hover:shadow-md transition">
+            <h4 class="text-lg font-bold text-slate-100 mb-2"><%= recipe.product_name %></h4>
+            <p class="text-sm text-slate-400 mb-4 flex-1"><%= recipe.description || 'Açıklama yok' %></p>
+            
+            <div class="bg-slate-800/30 p-3 rounded-lg border border-slate-100">
+                <p class="text-xs font-bold text-slate-400 uppercase mb-2">Hammaddeler</p>
+                <ul class="space-y-1 text-sm text-slate-200">
+                    <% recipe.items.forEach(item => { %>
+                        <li class="flex justify-between">
+                            <span><i class="fa-solid fa-cube text-slate-300 mr-1"></i> <%= item.material_name %></span>
+                            <span class="font-semibold"><%= item.quantity %> <%= item.unit %></span>
+                        </li>
+                    <% }) %>
+                </ul>
+            </div>
+        </div>
+    <% }) %>
+</div>
+
+<!-- Yeni Reçete Modalı -->
+<div id="recipeModal" class="fixed inset-0 bg-slate-900 bg-opacity-60 hidden z-50 flex items-center justify-center backdrop-blur-sm overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-2xl w-full max-w-2xl my-8 overflow-hidden transform scale-95 transition-transform" id="recipeModalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center sticky top-0 z-10">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni Reçete Tanımla</h3>
+            <button onclick="closeRecipeModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="recipeForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Üretilecek Ürün Adı (Zorunlu)</label>
+                <input type="text" id="product_name" required placeholder="Örn: Ahşap Sandalye" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Açıklama</label>
+                <input type="text" id="description" placeholder="Reçete detayları..." class="w-full border rounded-lg px-3 py-2 outline-none">
+            </div>
+
+            <div>
+                <div class="flex justify-between items-end mb-2">
+                    <label class="block text-sm font-medium">Hammaddeler (BOM)</label>
+                    <button type="button" onclick="addMaterialRow()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2 py-1 rounded transition"><i class="fa-solid fa-plus"></i> Malzeme Ekle</button>
+                </div>
+                <div id="materialsContainer" class="space-y-2">
+                    <!-- Dinamik satırlar -->
+                </div>
+            </div>
+
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeRecipeModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Reçeteyi Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Yeni İş Emri Modalı -->
+<div id="workOrderModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl shadow-xl rounded-xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform" id="workOrderModalContent">
+        <div class="bg-slate-800/30 px-6 py-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-slate-100">Yeni İş Emri Başlat</h3>
+            <button onclick="closeWorkOrderModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form id="workOrderForm" class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Reçete Seçin</label>
+                <select id="recipe_id" required class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">-- Reçete Seçin --</option>
+                    <% recipes.forEach(r => { %>
+                        <option value="<%= r.id %>"><%= r.product_name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Üretim Miktarı (Zorunlu)</label>
+                <input type="number" id="target_quantity" step="0.01" min="0.01" required placeholder="Örn: 100" class="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="pt-4 flex justify-end gap-3 border-t">
+                <button type="button" onclick="closeWorkOrderModal()" class="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">İptal</button>
+                <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">İş Emrini Başlat</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // --- Reçete Modalı İşlemleri ---
+    const recipeModal = document.getElementById('recipeModal');
+    const recipeModalContent = document.getElementById('recipeModalContent');
+
+    function openRecipeModal() {
+        recipeModal.classList.remove('hidden');
+        setTimeout(() => recipeModalContent.classList.remove('scale-95'), 10);
+        // Varsayılan 1 satır ekle
+        if(document.querySelectorAll('.material-row').length === 0) addMaterialRow();
+    }
+    function closeRecipeModal() {
+        recipeModalContent.classList.add('scale-95');
+        setTimeout(() => { 
+            recipeModal.classList.add('hidden'); 
+            document.getElementById('recipeForm').reset(); 
+            document.getElementById('materialsContainer').innerHTML = '';
+        }, 150);
+    }
+
+    function addMaterialRow() {
+        const container = document.getElementById('materialsContainer');
+        const row = document.createElement('div');
+        row.className = "material-row flex gap-2 items-center";
+        row.innerHTML = `
+            <input type="text" class="mat-name flex-1 border rounded-lg px-3 py-2 outline-none" placeholder="Hammadde Adı" required>
+            <input type="number" class="mat-qty w-24 border rounded-lg px-3 py-2 outline-none text-center" placeholder="Miktar" step="0.01" min="0.01" required>
+            <input type="text" class="mat-unit w-20 border rounded-lg px-3 py-2 outline-none text-center" value="Adet" required>
+            <button type="button" onclick="this.closest('.material-row').remove()" class="text-red-400 hover:text-red-600 p-2"><i class="fa-solid fa-trash"></i></button>
+        `;
+        container.appendChild(row);
+    }
+
+    document.getElementById('recipeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const items = [];
+        document.querySelectorAll('.material-row').forEach(row => {
+            items.push({
+                material_name: row.querySelector('.mat-name').value,
+                quantity: parseFloat(row.querySelector('.mat-qty').value),
+                unit: row.querySelector('.mat-unit').value
+            });
+        });
+
+        if (items.length === 0) return alert('En az bir hammadde eklemelisiniz.');
+
+        const data = {
+            product_name: document.getElementById('product_name').value,
+            description: document.getElementById('description').value,
+            items: items
+        };
+
+        try {
+            const res = await fetch('/api/v1/uretim/recipes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    });
+
+    // --- İş Emri Modalı İşlemleri ---
+    const woModal = document.getElementById('workOrderModal');
+    const woModalContent = document.getElementById('workOrderModalContent');
+
+    function openWorkOrderModal() {
+        if (document.querySelectorAll('#recipe_id option').length <= 1) {
+            return alert('Sistemde kayıtlı reçete yok. Önce reçete oluşturun.');
+        }
+        woModal.classList.remove('hidden');
+        setTimeout(() => woModalContent.classList.remove('scale-95'), 10);
+    }
+    function closeWorkOrderModal() {
+        woModalContent.classList.add('scale-95');
+        setTimeout(() => { woModal.classList.add('hidden'); document.getElementById('workOrderForm').reset(); }, 150);
+    }
+
+    document.getElementById('workOrderForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            recipe_id: document.getElementById('recipe_id').value,
+            target_quantity: parseFloat(document.getElementById('target_quantity').value)
+        };
+        try {
+            const res = await fetch('/api/v1/uretim/work-orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.success) window.location.reload();
+            else alert('Hata: ' + result.message);
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    });
+
+    // --- İş Emrini Tamamla ---
+    async function completeWorkOrder(id) {
+        if (!confirm('İş emrini tamamlamak üzeresiniz. Reçetedeki hammaddeler stoktan düşülecek ve mamul stoğa eklenecektir. Onaylıyor musunuz?')) return;
+
+        try {
+            const res = await fetch(`/api/v1/uretim/work-orders/${id}/complete`, { method: 'PUT' });
+            const result = await res.json();
+            if (result.success) {
+                alert(result.message);
+                window.location.reload();
+            } else {
+                alert('Hata: ' + result.message);
+            }
+        } catch (err) { alert('Sunucuya bağlanılamadı!'); }
+    }
+</script>
+
+<%- include('partials/footer') %>
